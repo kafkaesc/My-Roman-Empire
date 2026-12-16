@@ -24,7 +24,11 @@ struct TopicRow: View {
     private static let buttonInset: CGFloat = 8
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var isPressed = false
+
+    /// Landscape iPhone is short, so tiles shrink to fit a 2 × 2 grid on screen.
+    private var isCompact: Bool { verticalSizeClass == .compact }
 
     var body: some View {
         content
@@ -57,19 +61,22 @@ struct TopicRow: View {
     private var content: some View {
         VStack(spacing: 4) {
             Text(topic.emoji)
-                .font(.system(size: 48))
+                .font(.system(size: isCompact ? 34 : 48))
             Text(topic.name)
                 .font(.headline)
                 .lineLimit(2)
                 .multilineTextAlignment(.center)
             Text(topic.count, format: .number)
-                .font(.title.bold().monospacedDigit())
+                .font((isCompact ? Font.title2 : .title).bold().monospacedDigit())
                 .contentTransition(.numericText(value: Double(topic.count)))
         }
         // Leave room on both sides for the edit-mode buttons.
         .frame(maxWidth: Self.tileWidth - 2 * (Self.buttonSize + Self.buttonInset * 2))
         .frame(width: Self.tileWidth)
-        .padding(.vertical, 16)
+        // Stretch to the height offered, so tiles side by side in a grid row
+        // match the tallest. With no height offered it keeps its natural size.
+        .frame(maxHeight: .infinity)
+        .padding(.vertical, isCompact ? 10 : 16)
         .background(.fill.tertiary, in: .rect(cornerRadius: Self.cornerRadius))
         .contentShape(.rect(cornerRadius: Self.cornerRadius))
         .accessibilityElement(children: .combine)
