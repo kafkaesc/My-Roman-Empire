@@ -1,0 +1,160 @@
+//
+//  ContentView.swift
+//  MyRomanEmpire
+//
+//  Created by Jared Hettinger on 12/14/26.
+//
+
+import CoreLocation
+import SwiftData
+import SwiftUI
+
+struct ContentView: View {
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(LocationProvider.self) private var location
+    @Query(sort: \Topic.sortOrder) private var topics: [Topic]
+
+    @State private var editorMode: TopicEditor.Mode?
+    @State private var topicPendingDeletion: Topic?
+    /// Edit mode, entered by long-pressing any tile:
+    /// every tile shows delete and edit buttons.
+    @State private var isEditing = false
+
+    var body: some View {
+        GeometryReader { proxy in
+            ScrollView {
+                VStack(spacing: 0) {
+                    Text("My Roman Empire")
+                        .font(.system(.largeTitle, design: .serif, weight: .bold))
+                        .padding(.top, 24)
+                        .padding(.bottom, 16)
+
+                    if topics.isEmpty {
+                        Spacer()
+                        ContentUnavailableView(
+                            "Nothing on your mind?",
+                            systemImage: "building.columns",
+                            description: Text("Add something you think about all the time.")
+                        )
+                        Spacer()
+                    } else {
+                        Spacer(minLength: 16)
+                        ForEach(topics) { topic in
+                            TopicRow(
+                                topic: topic,
+                                isEditing: isEditing,
+                                onTap: {
+                                    if isEditing {
+                                        editorMode = .edit(topic)
+                                    } else {
+                                        increment(topic)
+                                    }
+                                },
+                                onLongPress: { isEditing = true },
+                                onEdit: { editorMode = .edit(topic) },
+                                onDelete: { topicPendingDeletion = topic }
+                            )
+                            Spacer(minLength: 24)
+                        }
+                    }
+
+                    if isEditing {
+                        Button("Done") { isEditing = false }
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.large)
+                            .padding(.bottom, 24)
+                    } else if topics.count < Topic.maxCount {
+                        Button("Add Topic", systemImage: "plus") {
+                            editorMode = .create
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.large)
+                        .padding(.bottom, 24)
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+                // Tapping empty space ends edit mode, like the Home Screen.
+                // It sits behind the tiles so a tap on a tile never also
+                // reaches it.
+                .background {
+                    Color.clear
+                        .contentShape(.rect)
+                        .onTapGesture { isEditing = false }
+                }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+        .sensoryFeedback(.impact(weight: .medium), trigger: isEditing) { _, editing in editing }
+        .onChange(of: topics.isEmpty) { _, isEmpty in
+            if isEmpty { isEditing = false }
+        }
+        .sheet(item: $editorMode) { mode in
+            TopicEditor(mode: mode)
+        }
+        .alert(
+            "Delete Topic?",
+            isPresented: Binding(
+                get: { topicPendingDeletion != nil },
+                set: { if !$0 { topicPendingDeletion = nil } }
+            ),
+            presenting: topicPendingDeletion
+        ) { topic in
+            Button("Delete", role: .destructive) { delete(topic) }
+            Button("Cancel", role: .cancel) {}
+        } message: { topic in
+            Text("“\(topic.name)” and all \(topic.count) logged thoughts will be permanently deleted.")
+        }
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            switch phase {
+            case .active:
+                // Warm up location so a fix is ready by the first tap, but
+                // only if the user already granted permission. Otherwise
+                // the first tap asks.
+                if location.isAuthorized { location.start() }
+            case .background:
+                location.stop()
+                isEditing = false
+            default:
+                break
+            }
+        }
+    }
+
+    private func increment(_ topic: Topic) {
+        let event = ThoughtEvent()
+        modelContext.insert(event)
+        withAnimation(.snappy) {
+            topic.events.append(event)
+        }
+        try? modelContext.save()
+
+        // The tap is saved right away. The location is attached
+        // when it arrives.
+        Task {
+            guard let fix = await location.currentLocation() else { return }
+            guard event.modelContext != nil, !event.isDeleted else { return }
+            event.setLocation(fix)
+            try? modelContext.save()
+        }
+    }
+
+    private func delete(_ topic: Topic) {
+        withAnimation {
+            modelContext.delete(topic)
+        }
+        try? modelContext.save()
+    }
+}
+
+#Preview("With topics") {
+    ContentView()
+        .environment(LocationProvider())
+        .modelContainer(.preview(withSampleData: true))
+}
+
+#Preview("Empty") {
+    ContentView()
+        .environment(LocationProvider())
+        .modelContainer(.preview(withSampleData: false))
+}
