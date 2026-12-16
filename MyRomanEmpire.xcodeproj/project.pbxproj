@@ -256,8 +256,8 @@
 				DEVELOPMENT_TEAM = Y9W2J83JX9;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "My Roman Empire saves where you are each time you log a thought, so you can see which places remind you of each topic.";
 				INFOPLIST_KEY_CFBundleDisplayName = "My Roman Empire";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "My Roman Empire saves where you are each time you log a thought, so you can see which places remind you of each topic.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -290,8 +290,8 @@
 				DEVELOPMENT_TEAM = Y9W2J83JX9;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "My Roman Empire saves where you are each time you log a thought, so you can see which places remind you of each topic.";
 				INFOPLIST_KEY_CFBundleDisplayName = "My Roman Empire";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "My Roman Empire saves where you are each time you log a thought, so you can see which places remind you of each topic.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
