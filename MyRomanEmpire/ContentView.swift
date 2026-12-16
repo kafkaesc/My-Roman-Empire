@@ -127,13 +127,18 @@ struct ContentView: View {
         withAnimation(.snappy) {
             topic.events.append(event)
         }
+        // Save the tap with the best location available right now, so
+        // it has one even if the user leaves the app immediately.
+        let tapTime = event.timestamp
+        if let fix = location.bestAvailableLocation(for: tapTime) {
+            event.setLocation(fix)
+        }
         try? modelContext.save()
 
-        // The tap is saved right away. The location is attached
-        // when it arrives.
+        // While the app stays open, swap in a fix taken closer to the tap.
         Task {
-            guard let fix = await location.currentLocation() else { return }
-            guard event.modelContext != nil, !event.isDeleted else { return }
+            guard let fix = await location.refinedLocation(for: tapTime) else { return }
+            guard event.modelContext != nil, !event.isDeleted, event.isImproved(by: fix) else { return }
             event.setLocation(fix)
             try? modelContext.save()
         }
