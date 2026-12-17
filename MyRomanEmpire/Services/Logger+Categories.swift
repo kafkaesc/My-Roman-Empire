@@ -1,5 +1,5 @@
 //
-//  Logger+Persistence.swift
+//  Logger+Categories.swift
 //  MyRomanEmpire
 //
 
@@ -11,5 +11,11 @@ extension Logger {
     static let persistence = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "MyRomanEmpire",
         category: "Persistence"
+    )
+
+    /// Failures loading data bundled with the app, such as the emoji list.
+    static let resources = Logger(
+        subsystem: Bundle.main.bundleIdentifier ?? "MyRomanEmpire",
+        category: "Resources"
     )
 }

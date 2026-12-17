@@ -160,6 +160,11 @@ struct HomeView: View {
         .onChange(of: topics.isEmpty) { _, isEmpty in
             if isEmpty { isEditing = false }
         }
+        .task {
+            // Load the emoji list now, so the picker doesn't pause to load
+            // it the first time it opens.
+            _ = EmojiCatalog.bundled
+        }
         .onChange(of: isCardOpen) { _, isOpen in
             if !isOpen { isChoosingEmoji = false }
         }
@@ -260,10 +265,11 @@ struct HomeView: View {
 
     /// How far to lift the tiles so the open card sits `keyboardGap` above
     /// the keyboard. Zero when the keyboard is hidden or the card already
-    /// clears it. The tiles fit on screen without scrolling, so they start
-    /// at the top of the scroll view.
+    /// clears it, and while the emoji picker is open, since its keyboard is
+    /// for searching. The tiles fit on screen without scrolling, so they
+    /// start at the top of the scroll view.
     private func keyboardLift(in proxy: GeometryProxy) -> CGFloat {
-        guard let keyboardTop else { return 0 }
+        guard let keyboardTop, !isChoosingEmoji else { return 0 }
         let cardBottomOnScreen = proxy.frame(in: .global).minY + (cardBottom - tilesTop)
         return max(0, cardBottomOnScreen + Self.keyboardGap - keyboardTop)
     }
