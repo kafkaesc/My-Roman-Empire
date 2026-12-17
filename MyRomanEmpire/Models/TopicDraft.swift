@@ -34,18 +34,19 @@ struct TopicDraft {
     }
 
     /// Updates the topic being edited, or adds a new topic after the others
-    /// unless the limit has been reached.
-    func save(in context: ModelContext) {
+    /// unless the limit has been reached. Does nothing if it can't be saved.
+    func save(in context: ModelContext) throws {
         guard canSave else { return }
         if let topic {
             topic.name = trimmedName
             topic.emoji = emoji
         } else {
-            let existing = (try? context.fetch(FetchDescriptor<Topic>())) ?? []
-            guard existing.count < Topic.maxCount else { return }
-            let nextOrder = (existing.map(\.sortOrder).max() ?? -1) + 1
+            guard try context.fetchCount(FetchDescriptor<Topic>()) < Topic.maxCount else { return }
+            var last = FetchDescriptor<Topic>(sortBy: [SortDescriptor(\.sortOrder, order: .reverse)])
+            last.fetchLimit = 1
+            let nextOrder = (try context.fetch(last).first?.sortOrder ?? -1) + 1
             context.insert(Topic(name: trimmedName, emoji: emoji, sortOrder: nextOrder))
         }
-        try? context.save()
+        try context.save()
     }
 }

@@ -28,5 +28,5 @@ final class Topic {
         self.createdAt = createdAt
     }
 
-    var count: Int { events.count }
+    var thoughtCount: Int { events.count }
 }

@@ -27,8 +27,8 @@ struct TopicEditor: View {
     let onDiscard: () -> Void
     let onDelete: () -> Void
 
-    /// About how long the card takes to grow out of the Add Topic button.
-    private static let growDuration: Duration = .milliseconds(300)
+    /// How long the card takes to grow out of the Add Topic button.
+    private static let growDuration: Duration = .seconds(Motion.morphDuration)
     /// How long the card stays open before the ring beats behind the emoji.
     private static let pulseDelay: Duration = .seconds(5)
 
@@ -63,7 +63,7 @@ struct TopicEditor: View {
                 ZStack {
                     if isContentVisible {
                         buttons
-                            .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
+                            .transition(Motion.slideFromTop(reduceMotion: reduceMotion))
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -80,21 +80,7 @@ struct TopicEditor: View {
         // Fades only the content, before the background is added, so the
         // background stays visible while it grows.
         .opacity(isContentVisible ? 1 : 0)
-        .frame(maxWidth: TileStyle.contentWidth)
-        .frame(width: TileStyle.width)
-        // Match the height of the tiles beside it in a grid row.
-        .frame(maxHeight: .infinity)
-        .padding(.vertical, TileStyle.verticalPadding(isCompact: isCompact))
-        .background {
-            RoundedRectangle(cornerRadius: TileStyle.cornerRadius)
-                .fill(.fill.tertiary)
-                .overlay {
-                    RoundedRectangle(cornerRadius: TileStyle.cornerRadius)
-                        .fill(.tint)
-                        .opacity(hasButtonColor ? 1 : 0)
-                }
-                .matchedGeometryEffect(id: morphID, in: namespace)
-        }
+        .tileFrame(morphID: morphID, in: namespace, tintOpacity: hasButtonColor ? 1 : 0)
     }
 
     private var emojiButton: some View {
@@ -180,24 +166,22 @@ struct TopicEditor: View {
 
     /// The same positions as the delete and edit buttons on a tile in edit mode.
     private var buttons: some View {
-        HStack {
+        TileButtonBar {
             if draft.isNew {
-                TileIconButton(systemImage: "xmark.circle.fill", color: .gray, label: "Cancel", action: onDiscard)
+                TileIconButton("Cancel", systemImage: "xmark.circle.fill", color: .gray, action: onDiscard)
             } else {
                 TileIconButton(
+                    "Delete \(draft.topic?.name ?? "topic")",
                     systemImage: "xmark.circle.fill",
                     color: .red,
-                    label: "Delete \(draft.topic?.name ?? "topic")",
                     action: onDelete
                 )
             }
-            Spacer()
-            TileIconButton(systemImage: "checkmark.circle.fill", color: .accentColor, label: "Save", action: onSave)
+        } trailing: {
+            TileIconButton("Save", systemImage: "checkmark.circle.fill", color: .accentColor, action: onSave)
                 .opacity(draft.canSave ? 1 : 0.4)
                 .disabled(!draft.canSave)
         }
-        .padding(.horizontal, TileStyle.buttonInset)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     /// Raises the keyboard right away, so the tiles lift to make room while
@@ -205,14 +189,14 @@ struct TopicEditor: View {
     /// the button's color as it grows, and shows its content once it has grown.
     private func land() async {
         isNameFocused.wrappedValue = true
-        withAnimation(.easeInOut(duration: 0.3)) {
+        withAnimation(.easeInOut(duration: Motion.morphDuration)) {
             hasStartedGrowing = true
         }
         if draft.isNew && !reduceMotion {
             try? await Task.sleep(for: Self.growDuration)
             guard !Task.isCancelled else { return }
         }
-        withAnimation(.smooth(duration: 0.35)) {
+        withAnimation(Motion.reveal) {
             hasLanded = true
         }
         // Closing the card cancels this task, so a closed card never pulses.

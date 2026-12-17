@@ -14,7 +14,7 @@ import SwiftUI
 struct EmojiPicker: View {
     static let zoomID = "emojiPicker"
     /// Always the first row.
-    static let featured = ["🏛️", "🌿", "🪙", "🦅", "🏺", "🤘"]
+    private static let featured = ["🏛️", "🌿", "🪙", "🦅", "🏺", "🤘"]
     /// Stand-in pool for the random row, until the full emoji list is added.
     private static let randomPool = [
         "⚔️", "🛡️", "🍕", "⚽️", "🏀", "🎮", "🎵",

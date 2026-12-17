@@ -1,16 +1,16 @@
 //
-//  ContentView.swift
+//  HomeView.swift
 //  MyRomanEmpire
 //
-//  Created by Jared Hettinger on 12/14/26.
-//
 
-import CoreLocation
+import OSLog
 import SwiftData
 import SwiftUI
-import UIKit
 
-struct ContentView: View {
+/// The app's one screen: a tile for each topic, where a tap logs a thought.
+/// Topics are added, edited and deleted here too, in a card that opens in
+/// place of a tile.
+struct HomeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
@@ -45,17 +45,6 @@ struct ContentView: View {
 
     /// Space kept between the open card and the keyboard.
     private static let keyboardGap: CGFloat = 16
-    /// A close match for the curve the keyboard slides in and out with.
-    /// Opening a card uses it too, so the card grows, the tiles slide, and
-    /// the keyboard rises as one motion.
-    private static let keyboardAnimation = Animation.smooth(duration: 0.32)
-    /// For views that morph into another: the one leaving fades out quickly,
-    /// so the shape growing into its replacement carries the animation
-    /// instead of a lingering copy of the old view.
-    private static let quickFadeOut = AnyTransition.asymmetric(
-        insertion: .opacity,
-        removal: .opacity.animation(.easeOut(duration: 0.15))
-    )
 
     /// The open card appears at full strength in the shape of what it grows
     /// out of, so the growth shows from the first frame. Fading it in would
@@ -64,7 +53,7 @@ struct ContentView: View {
     private var cardTransition: AnyTransition {
         .asymmetric(
             insertion: reduceMotion ? .opacity : .identity,
-            removal: .opacity.animation(.easeOut(duration: 0.15))
+            removal: .opacity.animation(Motion.quickFade)
         )
     }
 
@@ -106,41 +95,7 @@ struct ContentView: View {
                         )
                         Spacer()
                     } else {
-                        TileGridLayout(columns: tileColumns, spacing: isCompact ? 12 : 24) {
-                            ForEach(topics) { topic in
-                                if draft?.topic == topic {
-                                    editor
-                                } else {
-                                    TopicRow(
-                                        topic: topic,
-                                        isEditing: isEditing,
-                                        namespace: morphNamespace,
-                                        onTap: {
-                                            if isEditing {
-                                                draft = TopicDraft(editing: topic)
-                                            } else {
-                                                increment(topic)
-                                            }
-                                        },
-                                        onLongPress: { isEditing = true },
-                                        onEdit: { draft = TopicDraft(editing: topic) },
-                                        onDelete: { topicPendingDeletion = topic }
-                                    )
-                                    .opacity(isCardOpen ? 0.4 : 1)
-                                    // A tap on a dimmed tile falls through to
-                                    // the background, the same as tapping outside.
-                                    .allowsHitTesting(!isCardOpen)
-                                    .disabled(isCardOpen)
-                                    .transition(Self.quickFadeOut)
-                                }
-                            }
-                            if draft?.isNew == true {
-                                editor
-                            }
-                        }
-                        .padding(.top, isCompact ? 8 : 16)
-                        .padding(.bottom, isCompact ? 12 : 24)
-                        .animation(.smooth(duration: 0.4), value: tileColumns)
+                        tiles
                     }
 
                     if isEditing {
@@ -152,25 +107,12 @@ struct ContentView: View {
                         .controlSize(.large)
                         .padding(.bottom, isCompact ? 8 : 24)
                     } else if topics.count < Topic.maxCount && !isCardOpen {
-                        Button("Add Topic", systemImage: "plus") {
-                            draft = TopicDraft()
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.large)
-                        // Hidden behind the button, the same size and
-                        // shape. It grows into the new card's background.
-                        // It comes before the padding so it matches the
-                        // button, not the padded area.
-                        .background {
-                            RoundedRectangle(cornerRadius: TileStyle.cornerRadius)
-                                .fill(.tint)
-                                .matchedGeometryEffect(id: AnyHashable(addButtonMorphID), in: morphNamespace)
-                        }
-                        .padding(.bottom, isCompact ? 8 : 24)
-                        .transition(Self.quickFadeOut)
+                        addTopicButton
                     }
                 }
                 .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+                // Measured inside the keyboard lift's offset, like the card,
+                // so the lift cancels out of `keyboardLift(in:)`.
                 .onGeometryChange(for: CGFloat.self) { geometry in
                     geometry.frame(in: .global).minY
                 } action: { top in
@@ -186,7 +128,9 @@ struct ContentView: View {
                 }
                 // Opening or closing a card slides the tiles, morphs the
                 // card, and dims or brightens the other tiles together.
-                .animation(Self.keyboardAnimation, value: isCardOpen)
+                .animation(Motion.morph, value: isCardOpen)
+                // After the animation, so the lift moves only with the
+                // keyboard's animation.
                 .offset(y: -keyboardLift(in: proxy))
             }
             .scrollBounceBehavior(.basedOnSize)
@@ -210,36 +154,19 @@ struct ContentView: View {
                 .transition(.opacity)
             }
         }
-        .animation(.smooth(duration: 0.35), value: isChoosingEmoji)
+        .animation(Motion.reveal, value: isChoosingEmoji)
+        .trackKeyboardTop($keyboardTop, animation: Motion.morph)
         .sensoryFeedback(.impact(weight: .medium), trigger: isEditing) { _, editing in editing }
         .onChange(of: topics.isEmpty) { _, isEmpty in
             if isEmpty { isEditing = false }
         }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { note in
-            guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
-            withAnimation(Self.keyboardAnimation) { keyboardTop = frame.minY }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
-            withAnimation(Self.keyboardAnimation) { keyboardTop = nil }
-        }
         .onChange(of: isCardOpen) { _, isOpen in
             if !isOpen { isChoosingEmoji = false }
         }
-        .onChange(of: scenePhase, initial: true) { _, phase in
-            switch phase {
-            case .active:
-                // Warm up location so a fix is ready by the first tap, but
-                // only if the user already granted permission. Otherwise
-                // the first tap asks.
-                if location.isAuthorized { location.start() }
-            case .background:
-                location.stop()
-                // Keep an open card, and the edit mode it's part of, so
-                // switching apps briefly doesn't lose what was typed.
-                if !isCardOpen { isEditing = false }
-            default:
-                break
-            }
+        .onChange(of: scenePhase) { _, phase in
+            // Keep an open card, and the edit mode it's part of, so
+            // switching apps briefly doesn't lose what was typed.
+            if phase == .background && !isCardOpen { isEditing = false }
         }
         .alert(
             "Delete Topic?",
@@ -252,8 +179,58 @@ struct ContentView: View {
             Button("Delete", role: .destructive) { delete(topic) }
             Button("Cancel", role: .cancel) {}
         } message: { topic in
-            Text("“\(topic.name)” and all \(topic.count) logged thoughts will be permanently deleted.")
+            Text("“\(topic.name)” and all \(topic.thoughtCount) logged thoughts will be permanently deleted.")
         }
+    }
+
+    private var tiles: some View {
+        TileGridLayout(columns: tileColumns, spacing: isCompact ? 12 : 24) {
+            ForEach(topics) { topic in
+                if draft?.topic == topic {
+                    editor
+                } else {
+                    TopicTile(
+                        topic: topic,
+                        isEditing: isEditing,
+                        namespace: morphNamespace,
+                        onLogThought: { logThought(about: topic) },
+                        onStartEditing: { isEditing = true },
+                        onEdit: { draft = TopicDraft(editing: topic) },
+                        onDelete: { topicPendingDeletion = topic }
+                    )
+                    .opacity(isCardOpen ? 0.4 : 1)
+                    // A tap on a dimmed tile falls through to
+                    // the background, the same as tapping outside.
+                    .allowsHitTesting(!isCardOpen)
+                    .disabled(isCardOpen)
+                    .transition(Motion.quickFadeOut)
+                }
+            }
+            if draft?.isNew == true {
+                editor
+            }
+        }
+        .padding(.top, isCompact ? 8 : 16)
+        .padding(.bottom, isCompact ? 12 : 24)
+        .animation(Motion.reflow, value: tileColumns)
+    }
+
+    private var addTopicButton: some View {
+        Button("Add Topic", systemImage: "plus") {
+            draft = TopicDraft()
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.large)
+        // Hidden behind the button, the same size and shape. It grows into
+        // the new card's background. It comes before the padding so it
+        // matches the button, not the padded area.
+        .background {
+            RoundedRectangle(cornerRadius: TileStyle.cornerRadius)
+                .fill(.tint)
+                .matchedGeometryEffect(id: AnyHashable(addButtonMorphID), in: morphNamespace)
+        }
+        .padding(.bottom, isCompact ? 8 : 24)
+        .transition(Motion.quickFadeOut)
     }
 
     /// The open card. It writes to `draft` only while the card is open, so a
@@ -309,32 +286,32 @@ struct ContentView: View {
     private func saveDraft() {
         guard let draft, draft.canSave else { return }
         withAnimation {
-            draft.save(in: modelContext)
+            do {
+                try draft.save(in: modelContext)
+            } catch {
+                Logger.persistence.error("Couldn't save a topic: \(error)")
+            }
             self.draft = nil
             if draft.isNew { addButtonMorphID = UUID() }
         }
     }
 
-    private func increment(_ topic: Topic) {
-        let event = ThoughtEvent()
-        modelContext.insert(event)
-        withAnimation(.snappy) {
-            topic.events.append(event)
-        }
-        // Save the tap with the best location available right now, so
-        // it has one even if the user leaves the app immediately.
-        let tapTime = event.timestamp
-        if let fix = location.bestAvailableLocation(for: tapTime) {
-            event.setLocation(fix)
-        }
-        try? modelContext.save()
-
-        // While the app stays open, swap in a fix taken closer to the tap.
-        Task {
-            guard let fix = await location.refinedLocation(for: tapTime) else { return }
-            guard event.modelContext != nil, !event.isDeleted, event.isImproved(by: fix) else { return }
-            event.setLocation(fix)
-            try? modelContext.save()
+    private func logThought(about topic: Topic) {
+        let logger = ThoughtLogger(context: modelContext, locations: location)
+        do {
+            let event = try withAnimation(.snappy) {
+                try logger.logThought(about: topic)
+            }
+            // While the app stays open, swap in a fix taken closer to the tap.
+            Task {
+                do {
+                    try await logger.refineLocation(of: event)
+                } catch {
+                    Logger.persistence.error("Couldn't save a thought's refined location: \(error)")
+                }
+            }
+        } catch {
+            Logger.persistence.error("Couldn't save a thought: \(error)")
         }
     }
 
@@ -343,18 +320,22 @@ struct ContentView: View {
             if draft?.topic == topic { draft = nil }
             modelContext.delete(topic)
         }
-        try? modelContext.save()
+        do {
+            try modelContext.save()
+        } catch {
+            Logger.persistence.error("Couldn't save after deleting a topic: \(error)")
+        }
     }
 }
 
 #Preview("With topics") {
-    ContentView()
+    HomeView()
         .environment(LocationProvider())
         .modelContainer(.preview(withSampleData: true))
 }
 
 #Preview("Empty") {
-    ContentView()
+    HomeView()
         .environment(LocationProvider())
         .modelContainer(.preview(withSampleData: false))
 }

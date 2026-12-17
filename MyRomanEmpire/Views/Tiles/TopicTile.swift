@@ -1,24 +1,24 @@
 //
-//  TopicRow.swift
+//  TopicTile.swift
 //  MyRomanEmpire
 //
 
 import SwiftData
 import SwiftUI
 
-/// A tile showing a topic's emoji, name and count.
+/// A tile showing a topic's emoji, name and thought count.
 ///
 /// Tap logs a thought. Long-press enters edit mode, where delete (X) and edit
 /// (pencil) buttons slide down into every tile. Tapping a tile in edit mode
-/// also opens the editor.
-struct TopicRow: View {
+/// also opens its editor.
+struct TopicTile: View {
     let topic: Topic
     let isEditing: Bool
     /// Shared with the topic's card, so the tile resizes into the card when
     /// editing starts, and back when it ends.
     let namespace: Namespace.ID
-    let onTap: () -> Void
-    let onLongPress: () -> Void
+    let onLogThought: () -> Void
+    let onStartEditing: () -> Void
     let onEdit: () -> Void
     let onDelete: () -> Void
 
@@ -35,8 +35,8 @@ struct TopicRow: View {
                 // Swipes across the tile do nothing.
                 TapOrHoldGesture(
                     onPressChanged: { isPressed = $0 },
-                    onTap: onTap,
-                    onHold: { if !isEditing { onLongPress() } }
+                    onTap: handleTap,
+                    onHold: { if !isEditing { onStartEditing() } }
                 )
             )
             // The buttons sit above the tile's gesture,
@@ -44,16 +44,14 @@ struct TopicRow: View {
             .overlay {
                 if isEditing {
                     editButtons
-                        .transition(
-                            reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity)
-                        )
+                        .transition(Motion.slideFromTop(reduceMotion: reduceMotion))
                 }
             }
             .clipShape(.rect(cornerRadius: TileStyle.cornerRadius))
-            .animation(.smooth(duration: 0.35), value: isEditing)
+            .animation(Motion.reveal, value: isEditing)
             .scaleEffect(isPressed ? 0.95 : 1)
-            .animation(.snappy(duration: 0.15), value: isPressed)
-            .sensoryFeedback(.increase, trigger: topic.count)
+            .animation(Motion.press, value: isPressed)
+            .sensoryFeedback(.increase, trigger: topic.thoughtCount)
     }
 
     private var content: some View {
@@ -64,47 +62,41 @@ struct TopicRow: View {
                 .font(.headline)
                 .lineLimit(2)
                 .multilineTextAlignment(.center)
-            Text(topic.count, format: .number)
+            Text(topic.thoughtCount, format: .number)
                 .font((isCompact ? Font.title2 : .title).bold().monospacedDigit())
-                .contentTransition(.numericText(value: Double(topic.count)))
+                .contentTransition(.numericText(value: Double(topic.thoughtCount)))
         }
-        // Leave room on both sides for the edit-mode buttons.
-        .frame(maxWidth: TileStyle.contentWidth)
-        .frame(width: TileStyle.width)
-        // Stretch to the height offered, so tiles side by side in a grid row
-        // match the tallest. With no height offered it keeps its natural size.
-        .frame(maxHeight: .infinity)
-        .padding(.vertical, TileStyle.verticalPadding(isCompact: isCompact))
-        .background {
-            RoundedRectangle(cornerRadius: TileStyle.cornerRadius)
-                .fill(.fill.tertiary)
-                // An AnyHashable, like the card's ID, so the two match.
-                .matchedGeometryEffect(id: AnyHashable(topic.persistentModelID), in: namespace)
-        }
+        // An AnyHashable, like the card's ID, so the two match.
+        .tileFrame(morphID: AnyHashable(topic.persistentModelID), in: namespace)
         .contentShape(.rect(cornerRadius: TileStyle.cornerRadius))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityHint(isEditing ? "Edits \(topic.name)" : "Logs a thought about \(topic.name)")
-        .accessibilityAction { onTap() }
+        .accessibilityAction { handleTap() }
         .accessibilityActions {
             if isEditing {
                 Button("Edit", action: onEdit)
                 Button("Delete", action: onDelete)
             } else {
-                Button("Edit Topics", action: onLongPress)
+                Button("Edit Topics", action: onStartEditing)
             }
         }
     }
 
-    /// Fills the tile so `.move(edge: .top)` starts the buttons just above it,
-    /// and centers them vertically once they land.
     private var editButtons: some View {
-        HStack {
-            TileIconButton(systemImage: "xmark.circle.fill", color: .red, label: "Delete \(topic.name)", action: onDelete)
-            Spacer()
-            TileIconButton(systemImage: "pencil.circle.fill", color: .accentColor, label: "Edit \(topic.name)", action: onEdit)
+        TileButtonBar {
+            TileIconButton("Delete \(topic.name)", systemImage: "xmark.circle.fill", color: .red, action: onDelete)
+        } trailing: {
+            TileIconButton("Edit \(topic.name)", systemImage: "pencil.circle.fill", color: .accentColor, action: onEdit)
         }
-        .padding(.horizontal, TileStyle.buttonInset)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// A tap logs a thought, or in edit mode opens the topic's editor.
+    private func handleTap() {
+        if isEditing {
+            onEdit()
+        } else {
+            onLogThought()
+        }
     }
 }
