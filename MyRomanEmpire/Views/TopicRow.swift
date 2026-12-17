@@ -18,16 +18,10 @@ struct TopicRow: View {
     let onEdit: () -> Void
     let onDelete: () -> Void
 
-    private static let tileWidth: CGFloat = 260
-    private static let cornerRadius: CGFloat = 24
-    private static let buttonSize: CGFloat = 44
-    private static let buttonInset: CGFloat = 8
-
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var isPressed = false
 
-    /// Landscape iPhone is short, so tiles shrink to fit a 2 × 2 grid on screen.
     private var isCompact: Bool { verticalSizeClass == .compact }
 
     var body: some View {
@@ -51,7 +45,7 @@ struct TopicRow: View {
                         )
                 }
             }
-            .clipShape(.rect(cornerRadius: Self.cornerRadius))
+            .clipShape(.rect(cornerRadius: TileStyle.cornerRadius))
             .animation(.smooth(duration: 0.35), value: isEditing)
             .scaleEffect(isPressed ? 0.95 : 1)
             .animation(.snappy(duration: 0.15), value: isPressed)
@@ -61,7 +55,7 @@ struct TopicRow: View {
     private var content: some View {
         VStack(spacing: 4) {
             Text(topic.emoji)
-                .font(.system(size: isCompact ? 34 : 48))
+                .font(.system(size: TileStyle.emojiSize(isCompact: isCompact)))
             Text(topic.name)
                 .font(.headline)
                 .lineLimit(2)
@@ -71,14 +65,14 @@ struct TopicRow: View {
                 .contentTransition(.numericText(value: Double(topic.count)))
         }
         // Leave room on both sides for the edit-mode buttons.
-        .frame(maxWidth: Self.tileWidth - 2 * (Self.buttonSize + Self.buttonInset * 2))
-        .frame(width: Self.tileWidth)
+        .frame(maxWidth: TileStyle.contentWidth)
+        .frame(width: TileStyle.width)
         // Stretch to the height offered, so tiles side by side in a grid row
         // match the tallest. With no height offered it keeps its natural size.
         .frame(maxHeight: .infinity)
-        .padding(.vertical, isCompact ? 10 : 16)
-        .background(.fill.tertiary, in: .rect(cornerRadius: Self.cornerRadius))
-        .contentShape(.rect(cornerRadius: Self.cornerRadius))
+        .padding(.vertical, TileStyle.verticalPadding(isCompact: isCompact))
+        .background(.fill.tertiary, in: .rect(cornerRadius: TileStyle.cornerRadius))
+        .contentShape(.rect(cornerRadius: TileStyle.cornerRadius))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityHint(isEditing ? "Edits \(topic.name)" : "Logs a thought about \(topic.name)")
@@ -97,24 +91,11 @@ struct TopicRow: View {
     /// and centers them vertically once they land.
     private var editButtons: some View {
         HStack {
-            iconButton("xmark.circle.fill", color: .red, label: "Delete \(topic.name)", action: onDelete)
+            TileIconButton(systemImage: "xmark.circle.fill", color: .red, label: "Delete \(topic.name)", action: onDelete)
             Spacer()
-            iconButton("pencil.circle.fill", color: .accentColor, label: "Edit \(topic.name)", action: onEdit)
+            TileIconButton(systemImage: "pencil.circle.fill", color: .accentColor, label: "Edit \(topic.name)", action: onEdit)
         }
-        .padding(.horizontal, Self.buttonInset)
+        .padding(.horizontal, TileStyle.buttonInset)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    private func iconButton(_ systemImage: String, color: Color, label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: systemImage)
-                .font(.title)
-                .symbolRenderingMode(.palette)
-                .foregroundStyle(.white, color)
-                .frame(width: Self.buttonSize, height: Self.buttonSize)
-                .contentShape(.circle)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
     }
 }

@@ -16,11 +16,20 @@ struct ContentView: View {
     @Environment(LocationProvider.self) private var location
     @Query(sort: \Topic.sortOrder) private var topics: [Topic]
 
-    @State private var editorMode: TopicEditor.Mode?
     @State private var topicPendingDeletion: Topic?
     /// Edit mode, entered by long-pressing any tile:
     /// every tile shows delete and edit buttons.
     @State private var isEditing = false
+    /// The topic being created or edited in its card. Only one card is open
+    /// at a time, and the other tiles are dimmed until it closes.
+    @State private var draft: TopicDraft?
+    @State private var isChoosingEmoji = false
+    @FocusState private var isNameFocused: Bool
+
+    /// Marks the space just below the open card, for scrolling it above the keyboard.
+    private static let belowCardID = "belowCard"
+    /// Space kept between the open card and the keyboard.
+    private static let keyboardGap: CGFloat = 16
 
     /// An iPhone in landscape has compact height, too short for a column of
     /// tiles. It uses a 2 × 2 grid with smaller tiles and tighter spacing.
@@ -28,76 +37,122 @@ struct ContentView: View {
 
     private var tileColumns: Int { isCompact ? 2 : 1 }
 
+    private var isCardOpen: Bool { draft != nil }
+
     var body: some View {
         GeometryReader { proxy in
-            ScrollView {
-                VStack(spacing: 0) {
-                    Text("My Roman Empire")
-                        .font(.system(.largeTitle, design: .serif, weight: .bold))
-                        .padding(.top, isCompact ? 8 : 24)
-                        .padding(.bottom, isCompact ? 4 : 16)
+            ScrollViewReader { scrollProxy in
+                ScrollView {
+                    VStack(spacing: 0) {
+                        Text("My Roman Empire")
+                            .font(.system(.largeTitle, design: .serif, weight: .bold))
+                            .padding(.top, isCompact ? 8 : 24)
+                            .padding(.bottom, isCompact ? 4 : 16)
 
-                    if topics.isEmpty {
-                        Spacer()
-                        ContentUnavailableView(
-                            "Nothing on your mind?",
-                            systemImage: "building.columns",
-                            description: Text("Add something you think about all the time.")
-                        )
-                        Spacer()
-                    } else {
-                        TileGridLayout(columns: tileColumns, spacing: isCompact ? 12 : 24) {
-                            ForEach(topics) { topic in
-                                TopicRow(
-                                    topic: topic,
-                                    isEditing: isEditing,
-                                    onTap: {
-                                        if isEditing {
-                                            editorMode = .edit(topic)
-                                        } else {
-                                            increment(topic)
-                                        }
-                                    },
-                                    onLongPress: { isEditing = true },
-                                    onEdit: { editorMode = .edit(topic) },
-                                    onDelete: { topicPendingDeletion = topic }
-                                )
+                        if topics.isEmpty && !isCardOpen {
+                            Spacer()
+                            ContentUnavailableView(
+                                "Nothing on your mind?",
+                                systemImage: "building.columns",
+                                description: Text("Add something you think about all the time.")
+                            )
+                            Spacer()
+                        } else {
+                            TileGridLayout(columns: tileColumns, spacing: isCompact ? 12 : 24) {
+                                ForEach(topics) { topic in
+                                    if draft?.topic == topic {
+                                        editor
+                                    } else {
+                                        TopicRow(
+                                            topic: topic,
+                                            isEditing: isEditing,
+                                            onTap: {
+                                                if isEditing {
+                                                    draft = TopicDraft(editing: topic)
+                                                } else {
+                                                    increment(topic)
+                                                }
+                                            },
+                                            onLongPress: { isEditing = true },
+                                            onEdit: { draft = TopicDraft(editing: topic) },
+                                            onDelete: { topicPendingDeletion = topic }
+                                        )
+                                        .opacity(isCardOpen ? 0.4 : 1)
+                                        // A tap on a dimmed tile falls through to
+                                        // the background, the same as tapping outside.
+                                        .allowsHitTesting(!isCardOpen)
+                                        .disabled(isCardOpen)
+                                    }
+                                }
+                                if draft?.isNew == true {
+                                    editor
+                                }
                             }
+                            .padding(.top, isCompact ? 8 : 16)
+                            .padding(.bottom, isCompact ? 12 : 24)
+                            .animation(.smooth(duration: 0.4), value: tileColumns)
+                            .animation(.smooth(duration: 0.3), value: isCardOpen)
                         }
-                        .padding(.top, isCompact ? 8 : 16)
-                        .padding(.bottom, isCompact ? 12 : 24)
-                        .animation(.smooth(duration: 0.4), value: tileColumns)
-                    }
 
-                    if isEditing {
-                        Button("Done") { isEditing = false }
+                        if isEditing {
+                            Button("Done") {
+                                draft = nil
+                                isEditing = false
+                            }
                             .buttonStyle(.borderedProminent)
                             .controlSize(.large)
                             .padding(.bottom, isCompact ? 8 : 24)
-                    } else if topics.count < Topic.maxCount {
-                        Button("Add Topic", systemImage: "plus") {
-                            editorMode = .create
+                        } else if topics.count < Topic.maxCount && !isCardOpen {
+                            Button("Add Topic", systemImage: "plus") {
+                                draft = TopicDraft()
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.large)
+                            .padding(.bottom, isCompact ? 8 : 24)
                         }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.large)
-                        .padding(.bottom, isCompact ? 8 : 24)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+                    // Tapping empty space closes an open card or ends edit mode,
+                    // like the Home Screen. It sits behind the tiles so a tap on
+                    // a tile never also reaches it.
+                    .background {
+                        Color.clear
+                            .contentShape(.rect)
+                            .onTapGesture(perform: tapOutside)
                     }
                 }
-                .frame(maxWidth: .infinity, minHeight: proxy.size.height)
-                // Tapping empty space ends edit mode, like the Home Screen.
-                // It sits behind the tiles so a tap on a tile never also
-                // reaches it.
-                .background {
-                    Color.clear
-                        .contentShape(.rect)
-                        .onTapGesture { isEditing = false }
+                .scrollBounceBehavior(.basedOnSize)
+                // The keyboard shrinks the space for the tiles. SwiftUI scrolls
+                // only far enough to show the name field, so scroll the whole
+                // card into view, with a gap above the keyboard.
+                .onChange(of: proxy.size.height) {
+                    guard isNameFocused else { return }
+                    withAnimation {
+                        scrollProxy.scrollTo(Self.belowCardID, anchor: .bottom)
+                    }
                 }
             }
-            .scrollBounceBehavior(.basedOnSize)
         }
+        .overlay {
+            if isChoosingEmoji, let draft {
+                EmojiPicker(
+                    selection: draft.emoji,
+                    onSelect: { emoji in
+                        self.draft?.emoji = emoji
+                        isChoosingEmoji = false
+                    },
+                    onDismiss: { isChoosingEmoji = false }
+                )
+                .transition(.opacity)
+            }
+        }
+        .animation(.smooth(duration: 0.25), value: isChoosingEmoji)
         .sensoryFeedback(.impact(weight: .medium), trigger: isEditing) { _, editing in editing }
         .onChange(of: topics.isEmpty) { _, isEmpty in
             if isEmpty { isEditing = false }
+        }
+        .onChange(of: isCardOpen) { _, isOpen in
+            if !isOpen { isChoosingEmoji = false }
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             switch phase {
@@ -108,13 +163,12 @@ struct ContentView: View {
                 if location.isAuthorized { location.start() }
             case .background:
                 location.stop()
-                isEditing = false
+                // Keep an open card, and the edit mode it's part of, so
+                // switching apps briefly doesn't lose what was typed.
+                if !isCardOpen { isEditing = false }
             default:
                 break
             }
-        }
-        .sheet(item: $editorMode) { mode in
-            TopicEditor(mode: mode)
         }
         .alert(
             "Delete Topic?",
@@ -128,6 +182,53 @@ struct ContentView: View {
             Button("Cancel", role: .cancel) {}
         } message: { topic in
             Text("“\(topic.name)” and all \(topic.count) logged thoughts will be permanently deleted.")
+        }
+    }
+
+    /// The open card. It writes to `draft` only while the card is open, so a
+    /// late edit during its closing animation can't bring it back.
+    private var editor: some View {
+        TopicEditor(
+            draft: Binding(
+                get: { draft ?? TopicDraft() },
+                set: { if draft != nil { draft = $0 } }
+            ),
+            isNameFocused: $isNameFocused,
+            onChooseEmoji: { isChoosingEmoji = true },
+            onSave: saveDraft,
+            onDiscard: { draft = nil },
+            onDelete: { topicPendingDeletion = draft?.topic }
+        )
+        // An invisible marker reaching `keyboardGap` below the card. Its
+        // center sits on the card's bottom edge. It doesn't affect layout.
+        .overlay(alignment: .bottom) {
+            Color.clear
+                .frame(height: 2 * Self.keyboardGap)
+                .alignmentGuide(.bottom) { $0[VerticalAlignment.center] }
+                .id(Self.belowCardID)
+        }
+    }
+
+    /// Tapping outside an existing topic's card throws away its changes.
+    /// Outside a new topic's card, it only hides the keyboard, so a stray tap
+    /// doesn't lose a typed name. With no card open, it ends edit mode.
+    private func tapOutside() {
+        guard let draft else {
+            isEditing = false
+            return
+        }
+        if draft.isNew {
+            isNameFocused = false
+        } else {
+            self.draft = nil
+        }
+    }
+
+    private func saveDraft() {
+        guard let draft, draft.canSave else { return }
+        withAnimation {
+            draft.save(in: modelContext)
+            self.draft = nil
         }
     }
 
@@ -156,6 +257,7 @@ struct ContentView: View {
 
     private func delete(_ topic: Topic) {
         withAnimation {
+            if draft?.topic == topic { draft = nil }
             modelContext.delete(topic)
         }
         try? modelContext.save()
