@@ -3,6 +3,7 @@
 //  MyRomanEmpire
 //
 
+import SwiftData
 import SwiftUI
 
 /// A tile showing a topic's emoji, name and count.
@@ -13,6 +14,9 @@ import SwiftUI
 struct TopicRow: View {
     let topic: Topic
     let isEditing: Bool
+    /// Shared with the topic's card, so the tile resizes into the card when
+    /// editing starts, and back when it ends.
+    let namespace: Namespace.ID
     let onTap: () -> Void
     let onLongPress: () -> Void
     let onEdit: () -> Void
@@ -71,7 +75,12 @@ struct TopicRow: View {
         // match the tallest. With no height offered it keeps its natural size.
         .frame(maxHeight: .infinity)
         .padding(.vertical, TileStyle.verticalPadding(isCompact: isCompact))
-        .background(.fill.tertiary, in: .rect(cornerRadius: TileStyle.cornerRadius))
+        .background {
+            RoundedRectangle(cornerRadius: TileStyle.cornerRadius)
+                .fill(.fill.tertiary)
+                // An AnyHashable, like the card's ID, so the two match.
+                .matchedGeometryEffect(id: AnyHashable(topic.persistentModelID), in: namespace)
+        }
         .contentShape(.rect(cornerRadius: TileStyle.cornerRadius))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)

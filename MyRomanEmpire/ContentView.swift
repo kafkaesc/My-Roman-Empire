@@ -8,8 +8,10 @@
 import CoreLocation
 import SwiftData
 import SwiftUI
+import UIKit
 
 struct ContentView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -25,11 +27,46 @@ struct ContentView: View {
     @State private var draft: TopicDraft?
     @State private var isChoosingEmoji = false
     @FocusState private var isNameFocused: Bool
+    /// For morphing: the Add Topic button into a new card, a tile into its
+    /// card, and the card's emoji into the emoji picker.
+    @Namespace private var morphNamespace
+    /// Shared by the Add Topic button's background and a new card's, so one
+    /// grows into the other. Replaced when a new topic is saved, so the saved
+    /// card becomes a tile instead of shrinking back into the button.
+    @State private var addButtonMorphID = UUID()
+    /// Where the top of the keyboard will be, in screen points, or `nil` when
+    /// it's hidden. Set as the keyboard starts to move.
+    @State private var keyboardTop: CGFloat?
+    /// The tops of the tiles and the bottom of the open card, on screen.
+    /// Both include any lift for the keyboard, so their difference doesn't
+    /// change as the tiles lift.
+    @State private var tilesTop: CGFloat = 0
+    @State private var cardBottom: CGFloat = 0
 
-    /// Marks the space just below the open card, for scrolling it above the keyboard.
-    private static let belowCardID = "belowCard"
     /// Space kept between the open card and the keyboard.
     private static let keyboardGap: CGFloat = 16
+    /// A close match for the curve the keyboard slides in and out with.
+    /// Opening a card uses it too, so the card grows, the tiles slide, and
+    /// the keyboard rises as one motion.
+    private static let keyboardAnimation = Animation.smooth(duration: 0.32)
+    /// For views that morph into another: the one leaving fades out quickly,
+    /// so the shape growing into its replacement carries the animation
+    /// instead of a lingering copy of the old view.
+    private static let quickFadeOut = AnyTransition.asymmetric(
+        insertion: .opacity,
+        removal: .opacity.animation(.easeOut(duration: 0.15))
+    )
+
+    /// The open card appears at full strength in the shape of what it grows
+    /// out of, so the growth shows from the first frame. Fading it in would
+    /// hide the card until it was nearly full size. With Reduce Motion
+    /// nothing grows, so it fades in.
+    private var cardTransition: AnyTransition {
+        .asymmetric(
+            insertion: reduceMotion ? .opacity : .identity,
+            removal: .opacity.animation(.easeOut(duration: 0.15))
+        )
+    }
 
     /// An iPhone in landscape has compact height, too short for a column of
     /// tiles. It uses a 2 × 2 grid with smaller tiles and tighter spacing.
@@ -39,104 +76,131 @@ struct ContentView: View {
 
     private var isCardOpen: Bool { draft != nil }
 
+    /// What the open card grows out of: the Add Topic button for a new topic,
+    /// or the topic's tile. With Reduce Motion it matches nothing, so the
+    /// card fades in instead.
+    ///
+    /// Matched geometry only pairs IDs of the same type, so every morph ID is
+    /// an `AnyHashable`, including the button's and the tiles'.
+    private var editorMorphID: AnyHashable {
+        if reduceMotion { return AnyHashable("noMorph") }
+        if let topic = draft?.topic { return AnyHashable(topic.persistentModelID) }
+        return AnyHashable(addButtonMorphID)
+    }
+
     var body: some View {
         GeometryReader { proxy in
-            ScrollViewReader { scrollProxy in
-                ScrollView {
-                    VStack(spacing: 0) {
-                        Text("My Roman Empire")
-                            .font(.system(.largeTitle, design: .serif, weight: .bold))
-                            .padding(.top, isCompact ? 8 : 24)
-                            .padding(.bottom, isCompact ? 4 : 16)
+            ScrollView {
+                VStack(spacing: 0) {
+                    Text("My Roman Empire")
+                        .font(.system(.largeTitle, design: .serif, weight: .bold))
+                        .padding(.top, isCompact ? 8 : 24)
+                        .padding(.bottom, isCompact ? 4 : 16)
 
-                        if topics.isEmpty && !isCardOpen {
-                            Spacer()
-                            ContentUnavailableView(
-                                "Nothing on your mind?",
-                                systemImage: "building.columns",
-                                description: Text("Add something you think about all the time.")
-                            )
-                            Spacer()
-                        } else {
-                            TileGridLayout(columns: tileColumns, spacing: isCompact ? 12 : 24) {
-                                ForEach(topics) { topic in
-                                    if draft?.topic == topic {
-                                        editor
-                                    } else {
-                                        TopicRow(
-                                            topic: topic,
-                                            isEditing: isEditing,
-                                            onTap: {
-                                                if isEditing {
-                                                    draft = TopicDraft(editing: topic)
-                                                } else {
-                                                    increment(topic)
-                                                }
-                                            },
-                                            onLongPress: { isEditing = true },
-                                            onEdit: { draft = TopicDraft(editing: topic) },
-                                            onDelete: { topicPendingDeletion = topic }
-                                        )
-                                        .opacity(isCardOpen ? 0.4 : 1)
-                                        // A tap on a dimmed tile falls through to
-                                        // the background, the same as tapping outside.
-                                        .allowsHitTesting(!isCardOpen)
-                                        .disabled(isCardOpen)
-                                    }
-                                }
-                                if draft?.isNew == true {
+                    if topics.isEmpty && !isCardOpen {
+                        Spacer()
+                        ContentUnavailableView(
+                            "Nothing on your mind?",
+                            systemImage: "building.columns",
+                            description: Text("Add something you think about all the time.")
+                        )
+                        Spacer()
+                    } else {
+                        TileGridLayout(columns: tileColumns, spacing: isCompact ? 12 : 24) {
+                            ForEach(topics) { topic in
+                                if draft?.topic == topic {
                                     editor
+                                } else {
+                                    TopicRow(
+                                        topic: topic,
+                                        isEditing: isEditing,
+                                        namespace: morphNamespace,
+                                        onTap: {
+                                            if isEditing {
+                                                draft = TopicDraft(editing: topic)
+                                            } else {
+                                                increment(topic)
+                                            }
+                                        },
+                                        onLongPress: { isEditing = true },
+                                        onEdit: { draft = TopicDraft(editing: topic) },
+                                        onDelete: { topicPendingDeletion = topic }
+                                    )
+                                    .opacity(isCardOpen ? 0.4 : 1)
+                                    // A tap on a dimmed tile falls through to
+                                    // the background, the same as tapping outside.
+                                    .allowsHitTesting(!isCardOpen)
+                                    .disabled(isCardOpen)
+                                    .transition(Self.quickFadeOut)
                                 }
                             }
-                            .padding(.top, isCompact ? 8 : 16)
-                            .padding(.bottom, isCompact ? 12 : 24)
-                            .animation(.smooth(duration: 0.4), value: tileColumns)
-                            .animation(.smooth(duration: 0.3), value: isCardOpen)
+                            if draft?.isNew == true {
+                                editor
+                            }
                         }
+                        .padding(.top, isCompact ? 8 : 16)
+                        .padding(.bottom, isCompact ? 12 : 24)
+                        .animation(.smooth(duration: 0.4), value: tileColumns)
+                    }
 
-                        if isEditing {
-                            Button("Done") {
-                                draft = nil
-                                isEditing = false
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .controlSize(.large)
-                            .padding(.bottom, isCompact ? 8 : 24)
-                        } else if topics.count < Topic.maxCount && !isCardOpen {
-                            Button("Add Topic", systemImage: "plus") {
-                                draft = TopicDraft()
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .controlSize(.large)
-                            .padding(.bottom, isCompact ? 8 : 24)
+                    if isEditing {
+                        Button("Done") {
+                            draft = nil
+                            isEditing = false
                         }
-                    }
-                    .frame(maxWidth: .infinity, minHeight: proxy.size.height)
-                    // Tapping empty space closes an open card or ends edit mode,
-                    // like the Home Screen. It sits behind the tiles so a tap on
-                    // a tile never also reaches it.
-                    .background {
-                        Color.clear
-                            .contentShape(.rect)
-                            .onTapGesture(perform: tapOutside)
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.large)
+                        .padding(.bottom, isCompact ? 8 : 24)
+                    } else if topics.count < Topic.maxCount && !isCardOpen {
+                        Button("Add Topic", systemImage: "plus") {
+                            draft = TopicDraft()
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.large)
+                        // Hidden behind the button, the same size and
+                        // shape. It grows into the new card's background.
+                        // It comes before the padding so it matches the
+                        // button, not the padded area.
+                        .background {
+                            RoundedRectangle(cornerRadius: TileStyle.cornerRadius)
+                                .fill(.tint)
+                                .matchedGeometryEffect(id: AnyHashable(addButtonMorphID), in: morphNamespace)
+                        }
+                        .padding(.bottom, isCompact ? 8 : 24)
+                        .transition(Self.quickFadeOut)
                     }
                 }
-                .scrollBounceBehavior(.basedOnSize)
-                // The keyboard shrinks the space for the tiles. SwiftUI scrolls
-                // only far enough to show the name field, so scroll the whole
-                // card into view, with a gap above the keyboard.
-                .onChange(of: proxy.size.height) {
-                    guard isNameFocused else { return }
-                    withAnimation {
-                        scrollProxy.scrollTo(Self.belowCardID, anchor: .bottom)
-                    }
+                .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+                .onGeometryChange(for: CGFloat.self) { geometry in
+                    geometry.frame(in: .global).minY
+                } action: { top in
+                    tilesTop = top
                 }
+                // Tapping empty space closes an open card or ends edit mode,
+                // like the Home Screen. It sits behind the tiles so a tap on
+                // a tile never also reaches it.
+                .background {
+                    Color.clear
+                        .contentShape(.rect)
+                        .onTapGesture(perform: tapOutside)
+                }
+                // Opening or closing a card slides the tiles, morphs the
+                // card, and dims or brightens the other tiles together.
+                .animation(Self.keyboardAnimation, value: isCardOpen)
+                .offset(y: -keyboardLift(in: proxy))
             }
+            .scrollBounceBehavior(.basedOnSize)
+            .ignoresSafeArea(.keyboard)
         }
+        // The keyboard doesn't resize the screen. Instead the tiles lift just
+        // enough to keep the open card above it, moving with the keyboard
+        // in one motion.
+        .ignoresSafeArea(.keyboard)
         .overlay {
             if isChoosingEmoji, let draft {
                 EmojiPicker(
                     selection: draft.emoji,
+                    namespace: morphNamespace,
                     onSelect: { emoji in
                         self.draft?.emoji = emoji
                         isChoosingEmoji = false
@@ -146,10 +210,17 @@ struct ContentView: View {
                 .transition(.opacity)
             }
         }
-        .animation(.smooth(duration: 0.25), value: isChoosingEmoji)
+        .animation(.smooth(duration: 0.35), value: isChoosingEmoji)
         .sensoryFeedback(.impact(weight: .medium), trigger: isEditing) { _, editing in editing }
         .onChange(of: topics.isEmpty) { _, isEmpty in
             if isEmpty { isEditing = false }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { note in
+            guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
+            withAnimation(Self.keyboardAnimation) { keyboardTop = frame.minY }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            withAnimation(Self.keyboardAnimation) { keyboardTop = nil }
         }
         .onChange(of: isCardOpen) { _, isOpen in
             if !isOpen { isChoosingEmoji = false }
@@ -194,19 +265,30 @@ struct ContentView: View {
                 set: { if draft != nil { draft = $0 } }
             ),
             isNameFocused: $isNameFocused,
+            namespace: morphNamespace,
+            morphID: editorMorphID,
+            isChoosingEmoji: isChoosingEmoji,
             onChooseEmoji: { isChoosingEmoji = true },
             onSave: saveDraft,
             onDiscard: { draft = nil },
             onDelete: { topicPendingDeletion = draft?.topic }
         )
-        // An invisible marker reaching `keyboardGap` below the card. Its
-        // center sits on the card's bottom edge. It doesn't affect layout.
-        .overlay(alignment: .bottom) {
-            Color.clear
-                .frame(height: 2 * Self.keyboardGap)
-                .alignmentGuide(.bottom) { $0[VerticalAlignment.center] }
-                .id(Self.belowCardID)
+        .onGeometryChange(for: CGFloat.self) { geometry in
+            geometry.frame(in: .global).maxY
+        } action: { bottom in
+            cardBottom = bottom
         }
+        .transition(cardTransition)
+    }
+
+    /// How far to lift the tiles so the open card sits `keyboardGap` above
+    /// the keyboard. Zero when the keyboard is hidden or the card already
+    /// clears it. The tiles fit on screen without scrolling, so they start
+    /// at the top of the scroll view.
+    private func keyboardLift(in proxy: GeometryProxy) -> CGFloat {
+        guard let keyboardTop else { return 0 }
+        let cardBottomOnScreen = proxy.frame(in: .global).minY + (cardBottom - tilesTop)
+        return max(0, cardBottomOnScreen + Self.keyboardGap - keyboardTop)
     }
 
     /// Tapping outside an existing topic's card throws away its changes.
@@ -229,6 +311,7 @@ struct ContentView: View {
         withAnimation {
             draft.save(in: modelContext)
             self.draft = nil
+            if draft.isNew { addButtonMorphID = UUID() }
         }
     }
 
