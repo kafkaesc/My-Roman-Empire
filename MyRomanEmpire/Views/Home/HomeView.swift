@@ -1,0 +1,478 @@
+//
+//  HomeView.swift
+//  MyRomanEmpire
+//
+
+import OSLog
+import SwiftData
+import SwiftUI
+
+/// The app's one screen: a tile for each topic, where a tap logs a thought.
+/// Topics are added, edited and deleted here too, in a card that opens in
+/// place of a tile.
+struct HomeView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(LocationProvider.self) private var location
+    @Query(sort: \Topic.sortOrder) private var topics: [Topic]
+
+    @State private var topicPendingDeletion: Topic?
+    /// Edit mode, entered by long-pressing any tile:
+    /// every tile shows delete and edit buttons.
+    @State private var isEditing = false
+    /// The topic being created or edited in its card. Only one card is open
+    /// at a time, and the other tiles are dimmed until it closes.
+    @State private var draft: TopicDraft?
+    @State private var isChoosingEmoji = false
+    @FocusState private var isNameFocused: Bool
+    /// For morphing: the Add Topic button into a new card, a tile into its
+    /// card, and the card's emoji into the emoji picker.
+    @Namespace private var morphNamespace
+    /// Shared by the Add Topic button's background and a new card's, so one
+    /// grows into the other. Replaced when a new topic is saved, so the saved
+    /// card becomes a tile instead of shrinking back into the button.
+    @State private var addButtonMorphID = UUID()
+    /// Where the top of the keyboard will be, in screen points, or `nil` when
+    /// it's hidden. Set as the keyboard starts to move.
+    @State private var keyboardTop: CGFloat?
+    /// The tops of the tiles and the bottom of the open card, on screen.
+    /// Both include any lift for the keyboard, so their difference doesn't
+    /// change as the tiles lift.
+    @State private var tilesTop: CGFloat = 0
+    @State private var cardBottom: CGFloat = 0
+    /// Whether a discarded new card is shrinking back into the Add Topic
+    /// button. The card closes once it has.
+    @State private var isShrinkingCard = false
+    /// Where the open card is laid out, in `contentSpace`.
+    @State private var cardFrame = CGRect.zero
+    /// Where the Add Topic button is laid out, in `contentSpace`, kept from
+    /// before the card opened, which is where it comes back. It's `nil` if
+    /// the screen has changed size since.
+    @State private var addButtonFrame: CGRect?
+    /// Where the card was laid out when it started shrinking, fixed for the
+    /// whole shrink. Measured as it goes, the card's frame would include its
+    /// own shrinking and chase it.
+    @State private var shrinkStart = CGRect.zero
+
+    /// Space kept between the open card and the keyboard.
+    private static let keyboardGap: CGFloat = 16
+    /// The tiles' and buttons' container, so frames in it stay put when the
+    /// screen scrolls.
+    private static let contentSpace = NamedCoordinateSpace.named("HomeView.content")
+
+    /// The open card appears at full strength in the shape of what it grows
+    /// out of, so the growth shows from the first frame. Fading it in would
+    /// hide the card until it was nearly full size. It fades out quickly
+    /// while what it came from returns. A discarded new card has already
+    /// shrunk into a copy of the Add Topic button by then.
+    ///
+    /// A card's transitions are fixed when it opens, so they can't depend on
+    /// how it closes, such as saving or discarding.
+    private var cardTransition: AnyTransition {
+        .asymmetric(
+            insertion: cardInsertion,
+            removal: .opacity.animation(Motion.quickFade)
+        )
+    }
+
+    /// A new card starts out as a copy of the Add Topic button. A topic's
+    /// card starts out as its tile, which looks the same, so it needs
+    /// nothing more. With Reduce Motion nothing grows, so it fades in.
+    private var cardInsertion: AnyTransition {
+        if reduceMotion { return .opacity }
+        if draft?.isNew == true { return AddTopicButton.cardInsertion }
+        return .identity
+    }
+
+    /// An iPhone in landscape has compact height, too short for a column of
+    /// tiles. It uses a 2 × 2 grid with smaller tiles and tighter spacing.
+    private var isCompact: Bool { verticalSizeClass == .compact }
+
+    private var tileColumns: Int { isCompact ? 2 : 1 }
+
+    private var isCardOpen: Bool { draft != nil }
+
+    /// The other tiles are dimmed while a card is open. They brighten as a
+    /// discarded card shrinks, in the same motion.
+    private var areTilesDimmed: Bool { isCardOpen && !isShrinkingCard }
+
+    /// What the open card grows out of: the Add Topic button for a new topic,
+    /// or the topic's tile. With Reduce Motion it matches nothing, so the
+    /// card fades in instead.
+    ///
+    /// Matched geometry only pairs IDs of the same type, so every morph ID is
+    /// an `AnyHashable`, including the button's and the tiles'.
+    private var editorMorphID: AnyHashable {
+        if reduceMotion { return AnyHashable("noMorph") }
+        if let topic = draft?.topic { return AnyHashable(topic.persistentModelID) }
+        return AnyHashable(addButtonMorphID)
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            ScrollView {
+                VStack(spacing: 0) {
+                    Text("My Roman Empire")
+                        .font(.system(.largeTitle, design: .serif, weight: .bold))
+                        .padding(.top, isCompact ? 8 : 24)
+                        .padding(.bottom, isCompact ? 4 : 16)
+
+                    if topics.isEmpty && !isCardOpen {
+                        Spacer()
+                        ContentUnavailableView(
+                            "Nothing on your mind?",
+                            systemImage: "building.columns",
+                            description: Text("Add something you think about all the time.")
+                        )
+                        // Fades in even after a discarded card shrinks back
+                        // into the Add Topic button, which closes the card
+                        // with nothing animated.
+                        .modifier(FadeInOnAppear())
+                        Spacer()
+                    } else {
+                        tiles
+                    }
+
+                    bottomButton
+                }
+                .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+                .coordinateSpace(Self.contentSpace)
+                // Measured inside the keyboard lift's offset, like the card,
+                // so the lift cancels out of `keyboardLift(in:)`.
+                .onGeometryChange(for: CGFloat.self) { geometry in
+                    geometry.frame(in: .global).minY
+                } action: { top in
+                    tilesTop = top
+                }
+                // Tapping empty space closes an open card or ends edit mode,
+                // like the Home Screen. It sits behind the tiles so a tap on
+                // a tile never also reaches it.
+                .background {
+                    Color.clear
+                        .contentShape(.rect)
+                        .onTapGesture(perform: tapOutside)
+                }
+                // Opening or closing a card slides the tiles, morphs the
+                // card, and dims or brightens the other tiles together.
+                .animation(Motion.morph, value: isCardOpen)
+                // After the animation, so the lift moves only with the
+                // keyboard's animation.
+                .offset(y: -keyboardLift(in: proxy))
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .ignoresSafeArea(.keyboard)
+            // The Add Topic button won't come back where it was, so a card
+            // closes without shrinking into it.
+            .onChange(of: proxy.size) {
+                if isCardOpen { addButtonFrame = nil }
+            }
+        }
+        // The keyboard doesn't resize the screen. Instead the tiles lift just
+        // enough to keep the open card above it, moving with the keyboard
+        // in one motion.
+        .ignoresSafeArea(.keyboard)
+        .overlay {
+            if isChoosingEmoji, let draft {
+                EmojiPicker(
+                    selection: draft.emoji,
+                    namespace: morphNamespace,
+                    onSelect: { emoji in
+                        self.draft?.emoji = emoji
+                        isChoosingEmoji = false
+                    },
+                    onDismiss: { isChoosingEmoji = false }
+                )
+                .transition(.opacity)
+            }
+        }
+        .animation(Motion.reveal, value: isChoosingEmoji)
+        .trackKeyboardTop($keyboardTop, animation: Motion.morph)
+        .sensoryFeedback(.impact(weight: .medium), trigger: isEditing) { _, editing in editing }
+        .onChange(of: topics.isEmpty) { _, isEmpty in
+            if isEmpty { isEditing = false }
+        }
+        .task {
+            // Load the emoji list now, so the picker doesn't pause to load
+            // it the first time it opens.
+            _ = EmojiCatalog.bundled
+        }
+        .onChange(of: isCardOpen) { _, isOpen in
+            if !isOpen { isChoosingEmoji = false }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            // Keep an open card, and the edit mode it's part of, so
+            // switching apps briefly doesn't lose what was typed.
+            if phase == .background && !isCardOpen { isEditing = false }
+        }
+        .alert(
+            "Delete Topic?",
+            isPresented: Binding(
+                get: { topicPendingDeletion != nil },
+                set: { if !$0 { topicPendingDeletion = nil } }
+            ),
+            presenting: topicPendingDeletion
+        ) { topic in
+            Button("Delete", role: .destructive) { delete(topic) }
+            Button("Cancel", role: .cancel) {}
+        } message: { topic in
+            Text("“\(topic.name)” and all \(topic.thoughtCount) logged thoughts will be permanently deleted.")
+        }
+    }
+
+    private var tiles: some View {
+        TileGridLayout(
+            columns: tileColumns,
+            spacing: isCompact ? 12 : 24,
+            // The other tiles move to where they'll be without the card
+            // while it shrinks, in the same motion.
+            lastTileDeparture: isShrinkingCard ? 1 : 0
+        ) {
+            ForEach(topics) { topic in
+                if draft?.topic == topic {
+                    editor
+                } else {
+                    TopicTile(
+                        topic: topic,
+                        isEditing: isEditing,
+                        namespace: morphNamespace,
+                        onLogThought: { logThought(about: topic) },
+                        onStartEditing: { isEditing = true },
+                        onEdit: { draft = TopicDraft(editing: topic) },
+                        onDelete: { topicPendingDeletion = topic }
+                    )
+                    .opacity(areTilesDimmed ? 0.4 : 1)
+                    // A tap on a dimmed tile falls through to
+                    // the background, the same as tapping outside.
+                    .allowsHitTesting(!isCardOpen)
+                    .disabled(isCardOpen)
+                    .transition(Motion.quickFadeOut)
+                }
+            }
+            if draft?.isNew == true {
+                editor
+            }
+        }
+        .padding(.top, isCompact ? 8 : 16)
+        .padding(.bottom, isCompact ? 12 : 24)
+        .animation(Motion.reflow, value: tileColumns)
+    }
+
+    private var isAddTopicButtonShown: Bool {
+        !isEditing && topics.count < Topic.maxCount && !isCardOpen
+    }
+
+    /// While a new card is open, the Add Topic button's space is kept, so
+    /// the tiles can make room for the button as the card shrinks, rather
+    /// than when the button comes back.
+    private var isAddTopicButtonSpaceKept: Bool {
+        !isEditing && draft?.isNew == true
+    }
+
+    /// Done in edit mode, or Add Topic while there's room for another topic.
+    /// The padding is on a container that stays, so a button's transition
+    /// covers only the button. A transition covers the whole view it's on,
+    /// padding included.
+    private var bottomButton: some View {
+        VStack {
+            if isEditing {
+                Button("Done") {
+                    draft = nil
+                    isEditing = false
+                }
+                .buttonStyle(.prominent)
+            } else if isAddTopicButtonShown {
+                addTopicButton
+            } else if isAddTopicButtonSpaceKept {
+                AddTopicButton.placeholder
+            }
+        }
+        .padding(.bottom, bottomButtonPadding)
+    }
+
+    private var bottomButtonPadding: CGFloat {
+        guard isEditing || isAddTopicButtonShown || isAddTopicButtonSpaceKept else { return 0 }
+        return isCompact ? 8 : 24
+    }
+
+    private var addTopicButton: some View {
+        AddTopicButton(morphID: AnyHashable(addButtonMorphID), namespace: morphNamespace) {
+            draft = TopicDraft()
+        }
+        .onGeometryChange(for: CGRect.self) { geometry in
+            geometry.frame(in: Self.contentSpace)
+        } action: { frame in
+            addButtonFrame = frame
+        }
+        // A new card grows out of a copy of the button and shrinks back
+        // into one, so the button itself only vanishes and reappears.
+        // With Reduce Motion the card fades, so the button fades too.
+        .transition(reduceMotion ? Motion.quickFadeOut : AddTopicButton.transition)
+    }
+
+    /// The open card. It writes to `draft` only while the card is open, so a
+    /// late edit during its closing animation can't bring it back.
+    private var editor: some View {
+        TopicEditor(
+            draft: Binding(
+                get: { draft ?? TopicDraft() },
+                set: { if draft != nil { draft = $0 } }
+            ),
+            isNameFocused: $isNameFocused,
+            namespace: morphNamespace,
+            morphID: editorMorphID,
+            isChoosingEmoji: isChoosingEmoji,
+            isShrinking: isShrinkingCard,
+            onChooseEmoji: { isChoosingEmoji = true },
+            onSave: saveDraft,
+            onDiscard: discardDraft,
+            onDelete: { topicPendingDeletion = draft?.topic }
+        )
+        .onGeometryChange(for: CGFloat.self) { geometry in
+            geometry.frame(in: .global).maxY
+        } action: { bottom in
+            cardBottom = bottom
+        }
+        .onGeometryChange(for: CGRect.self) { geometry in
+            geometry.frame(in: Self.contentSpace)
+        } action: { frame in
+            cardFrame = frame
+        }
+        // After the measurements, so they're of where the card is laid
+        // out, not where it's shrinking to.
+        .shrinkingIntoAddTopicButton(
+            progress: isShrinkingCard ? 1 : 0,
+            from: shrinkStart,
+            to: addButtonFrame ?? shrinkStart
+        )
+        .transition(cardTransition)
+    }
+
+    /// How far to lift the tiles so the open card sits `keyboardGap` above
+    /// the keyboard. Zero when the keyboard is hidden or the card already
+    /// clears it, and while the emoji picker is open, since its keyboard is
+    /// for searching. The tiles fit on screen without scrolling, so they
+    /// start at the top of the scroll view.
+    private func keyboardLift(in proxy: GeometryProxy) -> CGFloat {
+        guard let keyboardTop, !isChoosingEmoji else { return 0 }
+        let cardBottomOnScreen = proxy.frame(in: .global).minY + (cardBottom - tilesTop)
+        return max(0, cardBottomOnScreen + Self.keyboardGap - keyboardTop)
+    }
+
+    /// Tapping outside an existing topic's card throws away its changes.
+    /// Outside a new topic's card, it only hides the keyboard, so a stray tap
+    /// doesn't lose a typed name. With no card open, it ends edit mode.
+    private func tapOutside() {
+        guard let draft else {
+            isEditing = false
+            return
+        }
+        if draft.isNew {
+            isNameFocused = false
+        } else {
+            self.draft = nil
+        }
+    }
+
+    /// Closes the card without saving it. A new card shrinks back into the
+    /// Add Topic button, in one motion with the keyboard going down and the
+    /// tiles settling.
+    ///
+    /// The card stays open while it shrinks. A closing card stays where it
+    /// was on screen while it leaves, so it couldn't move with the tiles.
+    /// Meanwhile the other tiles close up its spot, and the card keeps its
+    /// place among them, so it has the same way to go the whole time. Once
+    /// it's an exact copy of the button, it closes and the button comes back
+    /// in the same frame, with nothing animated, so the swap can't be seen.
+    private func discardDraft() {
+        guard draft?.isNew == true, !reduceMotion, addButtonFrame != nil else {
+            draft = nil
+            return
+        }
+        guard !isShrinkingCard else { return }
+        shrinkStart = cardFrame
+        isNameFocused = false
+        withAnimation(Motion.morph, completionCriteria: .removed) {
+            isShrinkingCard = true
+        } completion: {
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                draft = nil
+                isShrinkingCard = false
+            }
+        }
+    }
+
+    private func saveDraft() {
+        guard let draft, draft.canSave else { return }
+        withAnimation {
+            do {
+                try draft.save(in: modelContext)
+            } catch {
+                Logger.persistence.error("Couldn't save a topic: \(error)")
+            }
+            self.draft = nil
+            if draft.isNew { addButtonMorphID = UUID() }
+        }
+    }
+
+    private func logThought(about topic: Topic) {
+        let logger = ThoughtLogger(context: modelContext, locations: location)
+        do {
+            let event = try withAnimation(.snappy) {
+                try logger.logThought(about: topic)
+            }
+            // While the app stays open, swap in a fix taken closer to the tap.
+            Task {
+                do {
+                    try await logger.refineLocation(of: event)
+                } catch {
+                    Logger.persistence.error("Couldn't save a thought's refined location: \(error)")
+                }
+            }
+        } catch {
+            Logger.persistence.error("Couldn't save a thought: \(error)")
+        }
+    }
+
+    private func delete(_ topic: Topic) {
+        withAnimation {
+            if draft?.topic == topic { draft = nil }
+            modelContext.delete(topic)
+        }
+        do {
+            try modelContext.save()
+        } catch {
+            Logger.persistence.error("Couldn't save after deleting a topic: \(error)")
+        }
+    }
+}
+
+/// Fades a view in as it appears, even when it appears without animation.
+private struct FadeInOnAppear: ViewModifier {
+    @State private var isVisible = false
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(isVisible ? 1 : 0)
+            .onAppear {
+                withAnimation(Motion.reveal) {
+                    isVisible = true
+                }
+            }
+    }
+}
+
+#Preview("With topics") {
+    HomeView()
+        .environment(LocationProvider())
+        .modelContainer(.preview(withSampleData: true))
+}
+
+#Preview("Empty") {
+    HomeView()
+        .environment(LocationProvider())
+        .modelContainer(.preview(withSampleData: false))
+}

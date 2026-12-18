@@ -20,9 +20,12 @@ import Observation
 /// Permission is first requested the first time a location is needed.
 /// usually the first tap on a topic.
 @Observable
-final class LocationProvider {
+final class LocationProvider: LocationSource {
     /// How far, in seconds, a fix's time may be from a tap and still count.
     static let maxFixAge: TimeInterval = 120
+    /// How long a tap waits for a fresher fix before settling for the best
+    /// one available.
+    static let refineTimeout: Duration = .seconds(20)
     /// The largest uncertainty accepted, in meters.
     static let maxUncertainty: CLLocationAccuracy = 500
     /// A fix taken this close to the tap is treated as taken at the tap.
@@ -91,9 +94,9 @@ final class LocationProvider {
     }
 
     /// Waits, while the app stays open, for a fix taken at about the moment of
-    /// `date`. On timeout, or if the app leaves first, returns the
+    /// `date`. After `refineTimeout`, or if the app leaves first, returns the
     /// best location available at that point instead.
-    func refinedLocation(for date: Date, timeout: Duration = .seconds(20)) async -> CLLocation? {
+    func refinedLocation(for date: Date) async -> CLLocation? {
         if isApproximateOnly { return nil }
         if let best = bestAvailableLocation(for: date), isFresh(best, for: date) {
             return best
@@ -103,7 +106,7 @@ final class LocationProvider {
         return await withCheckedContinuation { continuation in
             waiters[id] = Waiter(date: date, continuation: continuation)
             Task { [weak self] in
-                try? await Task.sleep(for: timeout)
+                try? await Task.sleep(for: Self.refineTimeout)
                 self?.settleWaiter(id)
             }
         }

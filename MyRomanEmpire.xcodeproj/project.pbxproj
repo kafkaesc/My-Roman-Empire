@@ -6,8 +6,19 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXContainerItemProxy section */
+		7FE1ABD030D0F74B0060ADD2 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7FE1ABAF30D0F7480060ADD2 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7FE1ABB630D0F7480060ADD2;
+			remoteInfo = MyRomanEmpire;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		7FE1ABB730D0F7480060ADD2 /* MyRomanEmpire.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MyRomanEmpire.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		7FE1ABD130D0F74B0060ADD2 /* MyRomanEmpireTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MyRomanEmpireTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -16,10 +27,22 @@
 			path = MyRomanEmpire;
 			sourceTree = "<group>";
 		};
+		7FE1ABD230D0F74B0060ADD2 /* MyRomanEmpireTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = MyRomanEmpireTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		7FE1ABB430D0F7480060ADD2 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7FE1ABD330D0F74B0060ADD2 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -33,6 +56,7 @@
 			isa = PBXGroup;
 			children = (
 				7FE1ABB930D0F7480060ADD2 /* MyRomanEmpire */,
+				7FE1ABD230D0F74B0060ADD2 /* MyRomanEmpireTests */,
 				7FE1ABB830D0F7480060ADD2 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -41,6 +65,7 @@
 			isa = PBXGroup;
 			children = (
 				7FE1ABB730D0F7480060ADD2 /* MyRomanEmpire.app */,
+				7FE1ABD130D0F74B0060ADD2 /* MyRomanEmpireTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -70,6 +95,29 @@
 			productReference = 7FE1ABB730D0F7480060ADD2 /* MyRomanEmpire.app */;
 			productType = "com.apple.product-type.application";
 		};
+		7FE1ABD630D0F74B0060ADD2 /* MyRomanEmpireTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7FE1ABD930D0F74B0060ADD2 /* Build configuration list for PBXNativeTarget "MyRomanEmpireTests" */;
+			buildPhases = (
+				7FE1ABD530D0F74B0060ADD2 /* Sources */,
+				7FE1ABD330D0F74B0060ADD2 /* Frameworks */,
+				7FE1ABD430D0F74B0060ADD2 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7FE1ABD730D0F74B0060ADD2 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				7FE1ABD230D0F74B0060ADD2 /* MyRomanEmpireTests */,
+			);
+			name = MyRomanEmpireTests;
+			packageProductDependencies = (
+			);
+			productName = MyRomanEmpireTests;
+			productReference = 7FE1ABD130D0F74B0060ADD2 /* MyRomanEmpireTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -82,6 +130,10 @@
 				TargetAttributes = {
 					7FE1ABB630D0F7480060ADD2 = {
 						CreatedOnToolsVersion = 26.6;
+					};
+					7FE1ABD630D0F74B0060ADD2 = {
+						CreatedOnToolsVersion = 26.6;
+						TestTargetID = 7FE1ABB630D0F7480060ADD2;
 					};
 				};
 			};
@@ -100,12 +152,20 @@
 			projectRoot = "";
 			targets = (
 				7FE1ABB630D0F7480060ADD2 /* MyRomanEmpire */,
+				7FE1ABD630D0F74B0060ADD2 /* MyRomanEmpireTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		7FE1ABB530D0F7480060ADD2 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7FE1ABD430D0F74B0060ADD2 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -122,7 +182,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7FE1ABD530D0F74B0060ADD2 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		7FE1ABD730D0F74B0060ADD2 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7FE1ABB630D0F7480060ADD2 /* MyRomanEmpire */;
+			targetProxy = 7FE1ABD030D0F74B0060ADD2 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		7FE1ABC030D0F74A0060ADD2 /* Debug */ = {
@@ -314,6 +389,50 @@
 			};
 			name = Release;
 		};
+		7FE1ABDA30D0F74B0060ADD2 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = Y9W2J83JX9;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.jaredhettinger.MyRomanEmpireTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MyRomanEmpire.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/MyRomanEmpire";
+			};
+			name = Debug;
+		};
+		7FE1ABDB30D0F74B0060ADD2 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = Y9W2J83JX9;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.jaredhettinger.MyRomanEmpireTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MyRomanEmpire.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/MyRomanEmpire";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -331,6 +450,15 @@
 			buildConfigurations = (
 				7FE1ABC330D0F74A0060ADD2 /* Debug */,
 				7FE1ABC430D0F74A0060ADD2 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7FE1ABD930D0F74B0060ADD2 /* Build configuration list for PBXNativeTarget "MyRomanEmpireTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7FE1ABDA30D0F74B0060ADD2 /* Debug */,
+				7FE1ABDB30D0F74B0060ADD2 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

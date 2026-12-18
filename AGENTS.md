@@ -8,7 +8,7 @@
 - **Import order**: Modules A-Z, one per line, with `@testable` imports last.
 - **Inferred types**: Omit types the compiler can infer, e.g., `let topic = Topic(...)`, not `let topic: Topic = Topic(...)`.
 - **No force unwrapping**: Avoid using `!` and `try!` outside previews and tests. Where `!` or `try` is truly necessary, add a comment explaining why.
-- **One type per file**: One main type per file, named after it. Small private helpers it uses can stay in the same file, like `Character.isEmoji` in `TopicEditor`.
+- **One type per file**: One main type per file, named after it. Small private helpers it uses can stay in the same file, like `Pulse` in `TopicEditor`.
 - **UTC preferred**: Use UTC, not GMT, in names and comments. Outside items using GMT, such as Apple's `secondsFromGMT(for:)`, are obviously still fine to use.
 
 ### SwiftUI modifier order
