@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-/// Sizes a tile's or card's content and puts the tile's rounded background
+/// Sizes a tile's or card's content and puts the tile's square-cornered background
 /// behind it, so a card lines up exactly with the tile it replaces.
 ///
 /// The background shares `morphID` with whatever it grows out of or into.
@@ -29,10 +29,10 @@ struct TileFrame: ViewModifier {
             .frame(maxHeight: .infinity)
             .padding(.vertical, TileStyle.verticalPadding(isCompact: verticalSizeClass == .compact))
             .background {
-                RoundedRectangle(cornerRadius: TileStyle.cornerRadius)
+                Rectangle()
                     .fill(.fill.tertiary)
                     .overlay {
-                        RoundedRectangle(cornerRadius: TileStyle.cornerRadius)
+                        Rectangle()
                             .fill(.tint)
                             .opacity(tintOpacity)
                     }
@@ -42,7 +42,7 @@ struct TileFrame: ViewModifier {
 }
 
 extension View {
-    /// Sizes the view as a tile, on the tile's rounded background. See
+    /// Sizes the view as a tile, on the tile's background. See
     /// `TileFrame`.
     func tileFrame(morphID: AnyHashable, in namespace: Namespace.ID, tintOpacity: Double = 0) -> some View {
         modifier(TileFrame(morphID: morphID, namespace: namespace, tintOpacity: tintOpacity))

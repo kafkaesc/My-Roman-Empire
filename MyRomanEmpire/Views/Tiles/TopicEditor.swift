@@ -67,7 +67,7 @@ struct TopicEditor: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .clipShape(.rect(cornerRadius: TileStyle.cornerRadius))
+                .clipShape(.rect)
             }
             .task { await land() }
     }
@@ -157,7 +157,7 @@ struct TopicEditor: View {
             .submitLabel(.done)
             .padding(.vertical, 6)
             .padding(.horizontal, 10)
-            .background(.fill.secondary, in: .rect(cornerRadius: 12))
+            .background(.fill.secondary, in: .rect)
             .focused(isNameFocused)
             .onChange(of: draft.name) { _, newValue in
                 handleNameChange(newValue)

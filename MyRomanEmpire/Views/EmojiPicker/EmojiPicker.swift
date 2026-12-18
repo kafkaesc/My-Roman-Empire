@@ -82,7 +82,7 @@ struct EmojiPicker: View {
         // emoji, while the contents keep their size.
         .background {
             Color.clear
-                .glassEffect(.regular, in: .rect(cornerRadius: 32))
+                .glassEffect(.regular, in: .rect)
                 .matchedGeometryEffect(id: Self.zoomID, in: namespace)
         }
         .accessibilityElement(children: .contain)
@@ -112,7 +112,7 @@ struct EmojiPicker: View {
         .padding(.vertical, 8)
         .padding(.horizontal, 10)
         .frame(width: Self.optionsWidth)
-        .background(.fill.secondary, in: .capsule)
+        .background(.fill.secondary, in: .rect)
     }
 
     @ViewBuilder
@@ -160,7 +160,7 @@ struct EmojiPicker: View {
             Text(option)
                 .font(.system(size: 32))
                 .frame(width: Self.optionSize, height: Self.optionSize)
-                .background(Circle().fill(option == selection ? Color.accentColor.opacity(0.25) : .clear))
+                .background(Rectangle().fill(option == selection ? Color.accentColor.opacity(0.25) : .clear))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(option == selection ? .isSelected : [])

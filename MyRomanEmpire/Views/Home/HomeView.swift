@@ -103,8 +103,7 @@ struct HomeView: View {
                             draft = nil
                             isEditing = false
                         }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.large)
+                        .buttonStyle(.prominent)
                         .padding(.bottom, isCompact ? 8 : 24)
                     } else if topics.count < Topic.maxCount && !isCardOpen {
                         addTopicButton
@@ -224,13 +223,12 @@ struct HomeView: View {
         Button("Add Topic", systemImage: "plus") {
             draft = TopicDraft()
         }
-        .buttonStyle(.borderedProminent)
-        .controlSize(.large)
+        .buttonStyle(.prominent)
         // Hidden behind the button, the same size and shape. It grows into
         // the new card's background. It comes before the padding so it
         // matches the button, not the padded area.
         .background {
-            RoundedRectangle(cornerRadius: TileStyle.cornerRadius)
+            Rectangle()
                 .fill(.tint)
                 .matchedGeometryEffect(id: AnyHashable(addButtonMorphID), in: morphNamespace)
         }

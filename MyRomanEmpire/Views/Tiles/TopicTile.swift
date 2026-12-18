@@ -47,7 +47,7 @@ struct TopicTile: View {
                         .transition(Motion.slideFromTop(reduceMotion: reduceMotion))
                 }
             }
-            .clipShape(.rect(cornerRadius: TileStyle.cornerRadius))
+            .clipShape(.rect)
             .animation(Motion.reveal, value: isEditing)
             .scaleEffect(isPressed ? 0.95 : 1)
             .animation(Motion.press, value: isPressed)
@@ -68,7 +68,7 @@ struct TopicTile: View {
         }
         // An AnyHashable, like the card's ID, so the two match.
         .tileFrame(morphID: AnyHashable(topic.persistentModelID), in: namespace)
-        .contentShape(.rect(cornerRadius: TileStyle.cornerRadius))
+        .contentShape(.rect)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityHint(isEditing ? "Edits \(topic.name)" : "Logs a thought about \(topic.name)")
