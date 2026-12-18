@@ -9,13 +9,14 @@ import SwiftUI
 /// behind it, so a card lines up exactly with the tile it replaces.
 ///
 /// The background shares `morphID` with whatever it grows out of or into.
-/// `tintOpacity` washes it with the tint color, for a card that starts out
-/// the color of the Add Topic button.
+/// While a new card grows out of the Add Topic button, the button's look
+/// covers the background. See `AddTopicButton`.
 struct TileFrame: ViewModifier {
     let morphID: AnyHashable
     let namespace: Namespace.ID
-    var tintOpacity: Double = 0
 
+    @Environment(\.addTopicButtonCover) private var addTopicButtonCover
+    @Environment(\.isTileBackgroundHidden) private var isBackgroundHidden
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     func body(content: Content) -> some View {
@@ -32,19 +33,24 @@ struct TileFrame: ViewModifier {
                 Rectangle()
                     .fill(.fill.tertiary)
                     .overlay {
-                        Rectangle()
-                            .fill(.tint)
-                            .opacity(tintOpacity)
+                        AddTopicButton.cover(strength: addTopicButtonCover)
                     }
+                    .opacity(isBackgroundHidden ? 0 : 1)
                     .matchedGeometryEffect(id: morphID, in: namespace)
             }
     }
 }
 
+extension EnvironmentValues {
+    /// Whether a tile's or card's background is hidden, such as while a new
+    /// card shrinking into the Add Topic button draws its own.
+    @Entry var isTileBackgroundHidden = false
+}
+
 extension View {
     /// Sizes the view as a tile, on the tile's background. See
     /// `TileFrame`.
-    func tileFrame(morphID: AnyHashable, in namespace: Namespace.ID, tintOpacity: Double = 0) -> some View {
-        modifier(TileFrame(morphID: morphID, namespace: namespace, tintOpacity: tintOpacity))
+    func tileFrame(morphID: AnyHashable, in namespace: Namespace.ID) -> some View {
+        modifier(TileFrame(morphID: morphID, namespace: namespace))
     }
 }

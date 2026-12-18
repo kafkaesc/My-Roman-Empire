@@ -22,6 +22,9 @@ struct TopicEditor: View {
     /// The emoji picker grows out of the emoji, so the emoji is hidden while
     /// the picker is open.
     let isChoosingEmoji: Bool
+    /// Whether a new card is shrinking back into the Add Topic button. Its
+    /// content fades quickly, so the shrinking box carries the motion.
+    let isShrinking: Bool
     let onChooseEmoji: () -> Void
     let onSave: () -> Void
     let onDiscard: () -> Void
@@ -34,8 +37,6 @@ struct TopicEditor: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.verticalSizeClass) private var verticalSizeClass
-    /// Whether a new card has started growing out of the Add Topic button.
-    @State private var hasStartedGrowing = false
     /// Whether a new card has finished growing out of the Add Topic button.
     @State private var hasLanded = false
     /// Becomes true `pulseDelay` after the card lands, which beats the ring.
@@ -46,19 +47,19 @@ struct TopicEditor: View {
 
     private var isCompact: Bool { verticalSizeClass == .compact }
 
-    /// A new card starts out the Add Topic button's color and fades to its
-    /// own as it grows, so the button looks like it becomes the card.
-    private var hasButtonColor: Bool { draft.isNew && !reduceMotion && !hasStartedGrowing }
-
-    /// A new card shows its content once it lands. An existing topic's card
-    /// shows it right away, since the tile it replaces is the same size.
-    private var isContentVisible: Bool { !draft.isNew || hasLanded }
+    /// A new card shows its content once it lands, and hides it as it
+    /// shrinks. An existing topic's card shows it right away, since the tile
+    /// it replaces is the same size.
+    private var isContentVisible: Bool {
+        if isShrinking { return false }
+        return !draft.isNew || hasLanded
+    }
 
     var body: some View {
         content
             // Clip only the buttons, so they slide in from the card's top
             // edge. Clipping the whole card would also cut off its
-            // background while it grows from the Add Topic button.
+            // background while it grows out of the Add Topic button.
             .overlay {
                 ZStack {
                     if isContentVisible {
@@ -69,6 +70,7 @@ struct TopicEditor: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .clipShape(.rect)
             }
+            .animation(Motion.quickFade, value: isShrinking)
             .task { await land() }
     }
 
@@ -80,7 +82,7 @@ struct TopicEditor: View {
         // Fades only the content, before the background is added, so the
         // background stays visible while it grows.
         .opacity(isContentVisible ? 1 : 0)
-        .tileFrame(morphID: morphID, in: namespace, tintOpacity: hasButtonColor ? 1 : 0)
+        .tileFrame(morphID: morphID, in: namespace)
     }
 
     private var emojiButton: some View {
@@ -185,13 +187,10 @@ struct TopicEditor: View {
     }
 
     /// Raises the keyboard right away, so the tiles lift to make room while
-    /// the card is still growing, all in one motion. A new card fades from
-    /// the button's color as it grows, and shows its content once it has grown.
+    /// the card is still growing, all in one motion. A new card shows its
+    /// content once it has grown.
     private func land() async {
         isNameFocused.wrappedValue = true
-        withAnimation(.easeInOut(duration: Motion.morphDuration)) {
-            hasStartedGrowing = true
-        }
         if draft.isNew && !reduceMotion {
             try? await Task.sleep(for: Self.growDuration)
             guard !Task.isCancelled else { return }
@@ -239,6 +238,7 @@ private struct Pulse {
         namespace: namespace,
         morphID: "preview",
         isChoosingEmoji: false,
+        isShrinking: false,
         onChooseEmoji: {},
         onSave: {},
         onDiscard: {},

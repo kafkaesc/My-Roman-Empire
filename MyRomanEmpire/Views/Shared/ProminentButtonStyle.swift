@@ -7,6 +7,9 @@ import SwiftUI
 
 /// A square-cornered button filled with the tint color, for the screen's main
 /// action, such as Add Topic or Done.
+///
+/// It's drawn from plain shapes, unlike the system's prominent style, so a
+/// new card can start out looking exactly like the Add Topic button.
 struct ProminentButtonStyle: ButtonStyle {
     static let font = Font.body
     static let foreground = Color.white

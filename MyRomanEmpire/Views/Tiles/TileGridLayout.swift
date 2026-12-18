@@ -18,34 +18,97 @@ struct TileGridLayout: Layout {
     var columns: Int
     /// The smallest gap between tiles, across and down.
     var spacing: CGFloat
+    /// How far the last tile has left the grid, from 0 (not at all) to 1
+    /// (gone). The grid shrinks and the other tiles move toward where they'd
+    /// be without it, while the last tile keeps its place, for whatever is
+    /// taking it away to move it. Animating it slides everything along with
+    /// that.
+    var lastTileDeparture: Double = 0
+
+    private var departure: CGFloat { min(max(lastTileDeparture, 0), 1) }
+
+    var animatableData: Double {
+        get { lastTileDeparture }
+        set { lastTileDeparture = newValue }
+    }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let metrics = Metrics(subviews: subviews, columns: columns, spacing: spacing)
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let metrics = Metrics(sizes: sizes, columns: columns, spacing: spacing)
+        var neededHeight = metrics.height
+        if departure > 0 {
+            let heightWithoutLast = Metrics(sizes: sizes.dropLast(), columns: columns, spacing: spacing).height
+            neededHeight += (heightWithoutLast - metrics.height) * departure
+        }
         // Fill any height offered (like a Spacer) but never less than needed.
-        let height = max(metrics.height, proposal.height ?? metrics.height)
+        let height = max(neededHeight, proposal.height ?? neededHeight)
         return CGSize(width: metrics.width, height: height)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let metrics = Metrics(subviews: subviews, columns: columns, spacing: spacing)
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let spots = spots(for: sizes, in: bounds)
+        guard departure > 0, sizes.count > 1 else {
+            for (subview, spot) in zip(subviews, spots) {
+                spot.place(subview)
+            }
+            return
+        }
+        let spotsWithoutLast = self.spots(for: sizes.dropLast(), in: bounds)
+        for (subview, (spot, spotWithoutLast)) in zip(subviews, zip(spots, spotsWithoutLast)) {
+            spot.moved(toward: spotWithoutLast, by: departure).place(subview)
+        }
+        // Where it was, even past the grid's shrinking bottom edge.
+        if let last = subviews.last, let lastSpot = spots.last {
+            lastSpot.place(last)
+        }
+    }
+
+    /// Where each tile goes, given the tiles' natural sizes.
+    private func spots(for sizes: [CGSize], in bounds: CGRect) -> [Spot] {
+        let metrics = Metrics(sizes: sizes, columns: columns, spacing: spacing)
         let extraHeight = max(bounds.height - metrics.height, 0)
         let gap = extraHeight / CGFloat(metrics.rows.count + 1)
 
+        var spots: [Spot] = []
         var y = bounds.minY + gap
         for (row, indices) in metrics.rows.enumerated() {
             let rowHeight = metrics.rowHeights[row]
             let rowWidth = metrics.cellWidth * CGFloat(indices.count) + spacing * CGFloat(indices.count - 1)
             var x = bounds.midX - rowWidth / 2 + metrics.cellWidth / 2
             for index in indices {
-                subviews[index].place(
-                    at: CGPoint(x: x, y: y + rowHeight / 2),
-                    anchor: .center,
-                    // Offer the full row height so tiles in a row match.
-                    proposal: ProposedViewSize(width: metrics.sizes[index].width, height: rowHeight)
-                )
+                // Offer the full row height so tiles in a row match.
+                spots.append(Spot(
+                    center: CGPoint(x: x, y: y + rowHeight / 2),
+                    size: CGSize(width: metrics.sizes[index].width, height: rowHeight)
+                ))
                 x += metrics.cellWidth + spacing
             }
             y += rowHeight + spacing + gap
+        }
+        return spots
+    }
+
+    /// One tile's place and the size it's offered.
+    private struct Spot {
+        let center: CGPoint
+        let size: CGSize
+
+        func moved(toward other: Spot, by fraction: CGFloat) -> Spot {
+            Spot(
+                center: CGPoint(
+                    x: center.x + (other.center.x - center.x) * fraction,
+                    y: center.y + (other.center.y - center.y) * fraction
+                ),
+                size: CGSize(
+                    width: size.width + (other.size.width - size.width) * fraction,
+                    height: size.height + (other.size.height - size.height) * fraction
+                )
+            )
+        }
+
+        func place(_ subview: LayoutSubview) {
+            subview.place(at: center, anchor: .center, proposal: ProposedViewSize(size))
         }
     }
 
@@ -58,9 +121,9 @@ struct TileGridLayout: Layout {
         let width: CGFloat
         let height: CGFloat
 
-        init(subviews: Subviews, columns: Int, spacing: CGFloat) {
+        init(sizes: some Collection<CGSize>, columns: Int, spacing: CGFloat) {
             let columns = max(columns, 1)
-            let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+            let sizes = Array(sizes)
             let rows = stride(from: 0, to: sizes.count, by: columns).map { start in
                 start..<min(start + columns, sizes.count)
             }
