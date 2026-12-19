@@ -11,12 +11,12 @@ import SwiftUI
 /// It's drawn from plain shapes, unlike the system's prominent style, so a
 /// new card can start out looking exactly like the Add Topic button.
 struct ProminentButtonStyle: ButtonStyle {
-    static let font = Font.body
+    static let textStyle = Font.TextStyle.body
     static let foreground = Color.white
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(Self.font)
+            .textFont(Self.textStyle)
             .foregroundStyle(Self.foreground)
             .padding(.horizontal, 20)
             .padding(.vertical, 14)

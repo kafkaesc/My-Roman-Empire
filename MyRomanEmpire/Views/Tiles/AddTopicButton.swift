@@ -77,7 +77,7 @@ struct AddTopicButton: View {
                 .fill(.tint)
                 .opacity(strength)
             label
-                .font(ProminentButtonStyle.font)
+                .textFont(ProminentButtonStyle.textStyle)
                 .foregroundStyle(ProminentButtonStyle.foreground)
                 .fixedSize()
                 .opacity(max(0, (strength - 0.6) / 0.4))

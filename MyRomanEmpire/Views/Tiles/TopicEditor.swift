@@ -164,7 +164,7 @@ struct TopicEditor: View {
     /// `handleNameChange(_:)`.
     private var nameField: some View {
         TextField("Name", text: $draft.name, axis: .vertical)
-            .font(.headline)
+            .textFont(.headline)
             .lineLimit(1...2)
             .multilineTextAlignment(.center)
             .textInputAutocapitalization(.words)

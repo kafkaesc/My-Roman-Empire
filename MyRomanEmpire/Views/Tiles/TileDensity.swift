@@ -58,11 +58,11 @@ enum TileDensity {
         }
     }
 
-    /// The font of a tile's thought count.
-    var countFont: Font {
+    /// The text style of a tile's thought count, which is set in bold.
+    var countStyle: Font.TextStyle {
         switch self {
-        case .regular, .snug: .title.bold().monospacedDigit()
-        case .compact: .title2.bold().monospacedDigit()
+        case .regular, .snug: .title
+        case .compact: .title2
         }
     }
 }

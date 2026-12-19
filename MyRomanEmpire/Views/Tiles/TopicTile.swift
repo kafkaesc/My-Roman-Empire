@@ -59,11 +59,12 @@ struct TopicTile: View {
             Text(emoji)
                 .emojiFont(size: density.emojiSize)
             Text(name)
-                .font(.headline)
+                .textFont(.headline)
                 .lineLimit(2)
                 .multilineTextAlignment(.center)
             Text(count, format: .number)
-                .font(density.countFont)
+                .textFont(density.countStyle, weight: .bold)
+                .monospacedDigit()
                 .contentTransition(.numericText(value: Double(count)))
         }
     }

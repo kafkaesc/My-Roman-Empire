@@ -18,6 +18,8 @@ import UIKit
 ///
 /// While the home page has a card open or is in edit mode, the pages stay
 /// put, so a sideways drag while typing or rearranging can't slide away.
+/// Swiping is also off while Settings shows one of its screens, so a swipe
+/// back to its menu can't slide to the home page, though the bar still works.
 struct RootView: View {
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -29,7 +31,16 @@ struct RootView: View {
     /// since the scroll view keeps its offset in points instead.
     @State private var settledPage = AppPage.home
     @State private var isNavigationLocked = false
+    @State private var isSettingsScreenOpen = false
     @State private var interfaceOrientation = UIInterfaceOrientation.unknown
+
+    /// Whether swiping between pages is off. A Settings screen only locks it
+    /// while the Settings page is the one stopped on, so swiping still works
+    /// after the bar moves to another page with a screen left open.
+    private var isSwipingLocked: Bool {
+        if isNavigationLocked { return true }
+        return isSettingsScreenOpen && settledPage == .settings
+    }
 
     /// The edge the page bar runs along. In landscape it's the side away
     /// from the Dynamic Island, which is at the top of the phone.
@@ -50,6 +61,13 @@ struct RootView: View {
         return max(margin, PageBar.depth)
     }
 
+    /// How far the page bar reaches up from the bottom of the screen, or 0
+    /// when it runs down a side.
+    private var bottomBarDepth: CGFloat {
+        if barEdge == .bottom { return PageBar.depth }
+        return 0
+    }
+
     private var sideBarAlignment: Alignment {
         if barEdge == .trailing { return .trailing }
         return .leading
@@ -62,6 +80,9 @@ struct RootView: View {
         GeometryReader { proxy in
             pages(in: proxy.safeAreaInsets)
         }
+        // For text that sets no style of its own, such as list rows and
+        // paragraphs, so it's in Lexend too when that's chosen.
+        .textFont(.body)
         // The keyboard covers the bar instead of pushing it up. The home
         // page lifts its open card above the keyboard itself.
         .ignoresSafeArea(.keyboard)
@@ -91,7 +112,7 @@ struct RootView: View {
         // doesn't scroll there.
         .defaultScrollAnchor(.center, for: .initialOffset)
         .scrollIndicators(.hidden)
-        .scrollDisabled(isNavigationLocked)
+        .scrollDisabled(isSwipingLocked)
         .onScrollGeometryChange(for: AppPage.self) { geometry in
             Self.page(at: geometry)
         } action: { _, page in
@@ -157,7 +178,7 @@ struct RootView: View {
         case .home:
             HomeView(isNavigationLocked: $isNavigationLocked)
         case .settings:
-            ComingSoonPage(title: "Settings")
+            SettingsPage(isScreenOpen: $isSettingsScreenOpen, bottomBarDepth: bottomBarDepth)
         }
     }
 }

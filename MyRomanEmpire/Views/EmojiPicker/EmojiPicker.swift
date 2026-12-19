@@ -137,7 +137,7 @@ struct EmojiPicker: View {
     private func results(_ matches: [String]) -> some View {
         if matches.isEmpty {
             Text("No Emoji Found")
-                .font(.subheadline)
+                .textFont(.subheadline)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {

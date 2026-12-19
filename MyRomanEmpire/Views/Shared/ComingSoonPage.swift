@@ -14,7 +14,7 @@ struct ComingSoonPage: View {
             PageTitle(title)
             Spacer()
             Text("Coming soon")
-                .font(.title3)
+                .textFont(.title3)
                 .foregroundStyle(.secondary)
             Spacer()
         }
