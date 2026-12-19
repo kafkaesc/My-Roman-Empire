@@ -7,7 +7,7 @@ import OSLog
 import SwiftData
 import SwiftUI
 
-/// The app's one screen: a tile for each topic, where a tap logs a thought.
+/// The Home page: a tile for each topic, where a tap logs a thought.
 /// Topics are added, edited and deleted here too, in a card that opens in
 /// place of a tile.
 struct HomeView: View {

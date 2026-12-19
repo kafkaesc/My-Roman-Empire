@@ -21,7 +21,8 @@ enum Motion {
     /// the emoji picker opening.
     static let reveal = Animation.smooth(duration: 0.35)
 
-    /// Tiles moving to their spots in a new grid, such as after rotating.
+    /// Tiles moving to new spots, after rotating or to close up a deleted
+    /// tile's spot, and the pages sliding to one chosen in the page bar.
     static let reflow = Animation.smooth(duration: 0.4)
 
     /// A deleted tile or card sliding away before the others close up its

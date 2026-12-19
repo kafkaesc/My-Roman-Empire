@@ -29,14 +29,12 @@ private struct InterfaceOrientationReader: UIViewRepresentable {
             super.didMoveToWindow()
             isUserInteractionEnabled = false
             observation = window?.windowScene?.observe(\.effectiveGeometry, options: [.initial, .new]) { [weak self] scene, _ in
-                let orientation = scene.effectiveGeometry.interfaceOrientation
-                // Reported on the next turn of the main queue, since the
-                // first report comes while SwiftUI is still placing this
-                // view, when it can't take state changes.
-                DispatchQueue.main.async {
-                    MainActor.assumeIsolated {
-                        self?.onChange?(orientation)
-                    }
+                // Read in a main-actor task, since this handler isn't on the
+                // main actor. Running later is needed too: the first report
+                // comes while SwiftUI is still placing this view, when it
+                // can't take state changes.
+                Task { @MainActor in
+                    self?.onChange?(scene.effectiveGeometry.interfaceOrientation)
                 }
             }
         }

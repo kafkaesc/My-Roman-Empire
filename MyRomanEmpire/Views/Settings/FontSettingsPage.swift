@@ -5,9 +5,9 @@
 
 import SwiftUI
 
-/// The Font screen in Settings, for choosing the page titles' font. Each
-/// choice shows its title in that font, and choosing one changes the titles
-/// right away.
+/// The Font screen in Settings, for choosing the page titles' font, and with
+/// Lexend, the font of all the app's text. Each choice shows its title in
+/// that font, and choosing one changes the app right away.
 struct FontSettingsPage: View {
     /// From storage, unlike in other views, since this is where it changes.
     @AppStorage(TitleFont.storageKey) private var titleFont = TitleFont.standard

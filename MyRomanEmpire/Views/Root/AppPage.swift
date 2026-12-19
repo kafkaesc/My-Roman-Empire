@@ -12,7 +12,7 @@ nonisolated enum AppPage: CaseIterable, Hashable, Identifiable {
     case trends
     /// The topic tiles, where a tap logs a thought.
     case home
-    /// About the app, permissions and the like.
+    /// The app's settings, such as its font, and About.
     case settings
 
     var id: Self { self }
