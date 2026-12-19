@@ -78,10 +78,10 @@ struct RootView: View {
 
     var body: some View {
         // Read in the same pass as the layout, so the pages are never laid
-        // out with old margins, such as before they're first measured, which
-        // would leave paging off center.
+        // out with an old width or old margins, such as before they're first
+        // measured, which would leave paging off center.
         GeometryReader { proxy in
-            pages(in: proxy.safeAreaInsets)
+            pages(in: proxy)
         }
         // For text that sets no style of its own, such as list rows and
         // paragraphs, so it's in Lexend too when that's chosen.
@@ -96,17 +96,30 @@ struct RootView: View {
         }
     }
 
-    private func pages(in insets: EdgeInsets) -> some View {
-        ScrollView(.horizontal) {
+    private func pages(in proxy: GeometryProxy) -> some View {
+        let insets = proxy.safeAreaInsets
+        // The scroll view's width, since it reaches past the side margins to
+        // the screen's edges.
+        let pageWidth = proxy.size.width + insets.leading + insets.trailing
+        return ScrollView(.horizontal) {
             HStack(spacing: 0) {
                 // Every page stays built, not just the visible one, so the
                 // home page keeps its state while another page shows.
                 ForEach(AppPage.allCases) { page in
-                    // Only the width. Sized to the height too, the pages
-                    // and the page bar's safe area resize each other
-                    // without end. They fill the height regardless.
                     content(for: page)
-                        .containerRelativeFrame(.horizontal)
+                        // The side margins, widened for a side bar, are kept
+                        // inside each page, so the pages stay as wide as the
+                        // scroll view, which paging assumes.
+                        .padding(.leading, room(on: .leading, in: insets))
+                        .padding(.trailing, room(on: .trailing, in: insets))
+                        // Only the width, as they fill the height regardless.
+                        // It's worked out in the same pass that sizes the
+                        // scroll view. Sized with `containerRelativeFrame`,
+                        // the pages took a new width a pass later, so when the
+                        // phone turned, the scroll back to the page stopped on
+                        // missed the turn's animation, and for most of the
+                        // turn another page or blank space showed instead.
+                        .frame(width: pageWidth)
                 }
             }
             .scrollTargetLayout()
@@ -134,11 +147,11 @@ struct RootView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if barEdge == .bottom { pageBar }
         }
-        // The side margins are kept as padding instead, widened for a side
-        // bar. Paging assumes pages as wide as the scroll view, so it can't
-        // keep a margin of its own, which would shift every page sideways.
-        .padding(.leading, room(on: .leading, in: insets))
-        .padding(.trailing, room(on: .trailing, in: insets))
+        // Edge to edge, so pages slide in and out at the screen's edges, and
+        // the pages beside the one in view sit wholly off screen. Kept inside
+        // the margins, it drew past its sides, showing the next page beside
+        // the Dynamic Island. Ignoring the safe area also keeps it from adding
+        // margins of its own, which would shift every page sideways.
         .ignoresSafeArea(edges: .horizontal)
         // Out to the screen's edges, over the margin on its side. The bar
         // is aligned in a frame of its own that reaches both edges. Aligned
