@@ -30,8 +30,9 @@ struct HomeView: View {
     @State private var draft: TopicDraft?
     @State private var isChoosingEmoji = false
     @FocusState private var isNameFocused: Bool
-    /// For morphing: the Add Topic button into a new card, a tile into its
-    /// card, and the card's emoji into the emoji picker.
+    /// For morphing the Add Topic button into a new card, a tile into its
+    /// card, and the card's emoji into the emoji picker, and for sliding the
+    /// bottom button between the grid and below it.
     @Namespace private var morphNamespace
     /// Shared by the Add Topic button's background and a new card's, so one
     /// grows into the other. Replaced when a new topic is saved, so the saved
@@ -137,24 +138,11 @@ struct HomeView: View {
 
                     if topics.isEmpty && !isCardOpen {
                         Spacer()
-                        // Its text is set here, in the same styles it uses
-                        // itself, since its own fonts ignore the Lexend
-                        // setting.
-                        ContentUnavailableView {
-                            Label {
-                                Text("Nothing on your mind?")
-                                    .textFont(.title2, weight: .bold)
-                            } icon: {
-                                Image(systemName: "building.columns")
-                            }
-                        } description: {
-                            Text("Add something you think about all the time.")
-                                .textFont(.subheadline)
-                        }
-                        // Fades in even after a discarded card shrinks back
-                        // into the Add Topic button, which closes the card
-                        // with nothing animated.
-                        .modifier(FadeInOnAppear())
+                        EmptyHomeView()
+                            // Fades in even after a discarded card shrinks
+                            // back into the Add Topic button, which closes
+                            // the card with nothing animated.
+                            .fadeInOnAppear()
                         Spacer()
                     } else {
                         tiles(departureDistance: proxy.size.width)
@@ -170,9 +158,9 @@ struct HomeView: View {
                 } action: { top in
                     tilesTop = top
                 }
-                // Tapping empty space closes an open card or ends edit mode,
-                // like the Home Screen. It sits behind the tiles so a tap on
-                // a tile never also reaches it.
+                // Taps on empty space, which end edit mode as on the Home
+                // Screen, or act on an open card. See `tapOutside()`. Behind
+                // the tiles, so a tap on a tile never also reaches it.
                 .background {
                     Color.clear
                         .contentShape(.rect)
@@ -181,8 +169,8 @@ struct HomeView: View {
                 // Opening or closing a card slides the tiles, morphs the
                 // card, and dims or brightens the other tiles together.
                 .animation(Motion.morph, value: isCardOpen)
-                // After the animation, so the lift moves only with the
-                // keyboard's animation, or with a card closing.
+                // Moves with the keyboard's animation, and with this one as
+                // a card opens or closes.
                 .offset(y: -cardLift(in: proxy))
                 .animation(Motion.morph, value: isCardOpen)
             }
@@ -229,19 +217,7 @@ struct HomeView: View {
             // switching apps briefly doesn't lose what was typed.
             if phase == .background && !isCardOpen { isEditing = false }
         }
-        .alert(
-            "Delete Topic?",
-            isPresented: Binding(
-                get: { topicPendingDeletion != nil },
-                set: { if !$0 { topicPendingDeletion = nil } }
-            ),
-            presenting: topicPendingDeletion
-        ) { topic in
-            Button("Delete", role: .destructive) { delete(topic) }
-            Button("Cancel", role: .cancel) {}
-        } message: { topic in
-            deletionMessage(for: topic)
-        }
+        .deleteTopicAlert(for: $topicPendingDeletion, onDelete: delete)
     }
 
     /// A deleted tile slides `departureDistance` to the right as it leaves.
@@ -273,7 +249,7 @@ struct HomeView: View {
                         onDelete: { topicPendingDeletion = topic }
                     )
                     .opacity(areTilesDimmed ? 0.4 : 1)
-                    .departing(departingTopic == topic, by: departureDistance, reduceMotion: reduceMotion)
+                    .departing(departingTopic == topic, by: departureDistance)
                     // A tap on a dimmed tile falls through to
                     // the background, the same as tapping outside.
                     .allowsHitTesting(!isCardOpen && departingTopic == nil)
@@ -344,7 +320,8 @@ struct HomeView: View {
             .transition(.opacity.animation(.linear(duration: 0)))
     }
 
-    /// Done in edit mode, or Add Topic while there's room for another topic.
+    /// Done in edit mode, Add Topic while there's room for another topic, or
+    /// a placeholder where the button's space is kept.
     @ViewBuilder
     private var bottomButtonContent: some View {
         if isEditing {
@@ -416,7 +393,7 @@ struct HomeView: View {
             from: shrinkStartSize,
             to: addButtonSize ?? shrinkStartSize
         )
-        .departing(departingTopic != nil && draft?.topic == departingTopic, by: departureDistance, reduceMotion: reduceMotion)
+        .departing(departingTopic != nil && draft?.topic == departingTopic, by: departureDistance)
         .transition(cardTransition)
     }
 
@@ -537,48 +514,6 @@ struct HomeView: View {
                 departingTopic = nil
             }
         }
-    }
-
-    /// The delete alert's message, which counts the logged thoughts that go
-    /// with the topic, if there are any.
-    private func deletionMessage(for topic: Topic) -> Text {
-        switch topic.thoughtCount {
-        case 0:
-            Text("“\(topic.name)” will be permanently deleted.")
-        case 1:
-            Text("“\(topic.name)” and its 1 logged thought will be permanently deleted.")
-        default:
-            Text("“\(topic.name)” and all \(topic.thoughtCount) logged thoughts will be permanently deleted.")
-        }
-    }
-}
-
-private extension View {
-    /// Slides a deleted tile or card `distance` to the right as it fades
-    /// out. With Reduce Motion it only fades.
-    ///
-    /// The distance comes from outside, not from measuring the view, since
-    /// a `visualEffect` around the open card's focused name field sets off
-    /// an endless update loop with the keyboard lift.
-    func departing(_ isDeparting: Bool, by distance: CGFloat, reduceMotion: Bool) -> some View {
-        let isSliding = isDeparting && !reduceMotion
-        return opacity(isDeparting ? 0 : 1)
-            .offset(x: isSliding ? distance : 0)
-    }
-}
-
-/// Fades a view in as it appears, even when it appears without animation.
-private struct FadeInOnAppear: ViewModifier {
-    @State private var isVisible = false
-
-    func body(content: Content) -> some View {
-        content
-            .opacity(isVisible ? 1 : 0)
-            .onAppear {
-                withAnimation(Motion.reveal) {
-                    isVisible = true
-                }
-            }
     }
 }
 
