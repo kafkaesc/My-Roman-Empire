@@ -88,35 +88,23 @@ struct HomeView: View {
         return .identity
     }
 
-    /// An iPhone in landscape has compact height, too short for a column of
-    /// tiles. It uses a 2 × 2 grid with smaller tiles and tighter spacing.
-    private var isCompact: Bool { verticalSizeClass == .compact }
-
-    private var tileColumns: Int { isCompact ? 2 : 1 }
-
-    /// With every topic slot full, the column tightens so all the tiles fit
-    /// above the page bar. A new card for the last slot counts as soon as it
-    /// opens, and stops counting once it starts to shrink, so the tiles
-    /// tighten and loosen in the same motion as the card.
-    private var tileDensity: TileDensity {
-        if isCompact { return .compact }
-        let filledSlots = topics.count + (isAddingLastTopic && !isShrinkingCard ? 1 : 0)
-        if filledSlots == Topic.maxCount { return .snug }
-        return .regular
-    }
-
-    /// Whether the open card is a new topic that fills the last slot, so no
-    /// Add Topic button comes back once it's saved.
-    private var isAddingLastTopic: Bool {
-        draft?.isNew == true && topics.count == Topic.maxCount - 1
-    }
-
     private var isCardOpen: Bool { draft != nil }
 
-    /// The other tiles are dimmed while a card is open. They brighten as a
-    /// discarded card shrinks, or a deleted one slides away, in the same
-    /// motion.
-    private var areTilesDimmed: Bool { isCardOpen && !isShrinkingCard && departingTopic == nil }
+    private var layout: HomeLayout {
+        HomeLayout(
+            topicCount: topics.count,
+            isCompact: verticalSizeClass == .compact,
+            isEditing: isEditing,
+            card: openCard,
+            isCardShrinking: isShrinkingCard,
+            isTopicDeparting: departingTopic != nil
+        )
+    }
+
+    private var openCard: HomeLayout.Card? {
+        guard let draft else { return nil }
+        return draft.isNew ? .new : .existing
+    }
 
     /// What the open card grows out of: the Add Topic button for a new topic,
     /// or the topic's tile. With Reduce Motion it matches nothing, so the
@@ -223,15 +211,11 @@ struct HomeView: View {
     /// A deleted tile slides `departureDistance` to the right as it leaves.
     private func tiles(departureDistance: CGFloat) -> some View {
         TileGridLayout(
-            columns: tileColumns,
-            spacing: tileDensity.spacing,
-            // While the card shrinks, the other tiles move to where they'll
-            // be without it, and it moves to the Add Topic button's spot
-            // below them, in the same motion. In the grid, the button comes
-            // back to the card's own spot, so nothing moves.
-            lastTileDeparture: isShrinkingCard && !isBottomButtonInGrid ? 1 : 0,
+            columns: layout.columns,
+            spacing: layout.density.spacing,
+            lastTileDeparture: layout.lastTileDeparture,
             lastTileLanding: TileGridLayout.Landing(
-                gap: tileDensity.bottomPadding,
+                gap: layout.density.bottomPadding,
                 height: addButtonSize?.height ?? 0
             )
         ) {
@@ -248,7 +232,7 @@ struct HomeView: View {
                         onEdit: { draft = TopicDraft(editing: topic) },
                         onDelete: { topicPendingDeletion = topic }
                     )
-                    .opacity(areTilesDimmed ? 0.4 : 1)
+                    .opacity(layout.areTilesDimmed ? 0.4 : 1)
                     .departing(departingTopic == topic, by: departureDistance)
                     // A tap on a dimmed tile falls through to
                     // the background, the same as tapping outside.
@@ -259,41 +243,14 @@ struct HomeView: View {
             }
             if draft?.isNew == true {
                 editor(departureDistance: departureDistance)
-            } else if isBottomButtonInGrid {
+            } else if layout.isBottomButtonInGrid {
                 movableBottomButton
             }
         }
-        .padding(.top, tileDensity.topPadding)
-        .padding(.bottom, tileDensity.bottomPadding)
-        .animation(Motion.reflow, value: tileColumns)
-        .environment(\.tileDensity, tileDensity)
-    }
-
-    private var isAddTopicButtonShown: Bool {
-        !isEditing && topics.count < Topic.maxCount && !isCardOpen
-    }
-
-    /// While a new card is open, the Add Topic button's space is kept, so
-    /// the tiles can make room for the button as the card shrinks, rather
-    /// than when the button comes back.
-    ///
-    /// A card for the last slot is the exception: once it's saved there's no
-    /// button, so its space would only add room to scroll. The space comes
-    /// back only if the card is discarded, as it starts to shrink.
-    private var isAddTopicButtonSpaceKept: Bool {
-        guard !isEditing, draft?.isNew == true else { return false }
-        return !isAddingLastTopic || isShrinkingCard
-    }
-
-    /// In landscape with three topics, the bottom button sits in the
-    /// grid's empty fourth spot instead of a row of its own, which there
-    /// isn't the height for. With fewer topics it stays centered below them,
-    /// and with four there's no Add Topic button.
-    ///
-    /// The spot is always filled, by a placeholder if need be, so the third
-    /// tile doesn't move to the middle of its row and back.
-    private var isBottomButtonInGrid: Bool {
-        isCompact && topics.count == Topic.maxCount - 1
+        .padding(.top, layout.density.topPadding)
+        .padding(.bottom, layout.density.bottomPadding)
+        .animation(Motion.reflow, value: layout.columns)
+        .environment(\.tileDensity, layout.density)
     }
 
     /// The bottom button below the tiles, unless it's in the grid. The
@@ -302,11 +259,11 @@ struct HomeView: View {
     /// included.
     private var bottomButton: some View {
         VStack {
-            if !isBottomButtonInGrid {
+            if !layout.isBottomButtonInGrid {
                 movableBottomButton
             }
         }
-        .padding(.bottom, bottomButtonPadding)
+        .padding(.bottom, layout.bottomButtonPadding)
     }
 
     /// The bottom button, in the grid or below it. Moving between the two
@@ -320,27 +277,23 @@ struct HomeView: View {
             .transition(.opacity.animation(.linear(duration: 0)))
     }
 
-    /// Done in edit mode, Add Topic while there's room for another topic, or
-    /// a placeholder where the button's space is kept.
+    /// See `HomeLayout.bottomButton`.
     @ViewBuilder
     private var bottomButtonContent: some View {
-        if isEditing {
+        switch layout.bottomButton {
+        case .done:
             Button("Done") {
                 draft = nil
                 isEditing = false
             }
             .buttonStyle(.prominent)
-        } else if isAddTopicButtonShown {
+        case .addTopic:
             addTopicButton
-        } else if isAddTopicButtonSpaceKept || isBottomButtonInGrid {
+        case .placeholder:
             AddTopicButton.placeholder
+        case nil:
+            EmptyView()
         }
-    }
-
-    private var bottomButtonPadding: CGFloat {
-        guard !isBottomButtonInGrid else { return 0 }
-        guard isEditing || isAddTopicButtonShown || isAddTopicButtonSpaceKept else { return 0 }
-        return isCompact ? 8 : 24
     }
 
     private var addTopicButton: some View {
