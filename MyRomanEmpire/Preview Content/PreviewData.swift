@@ -8,10 +8,9 @@ import Foundation
 import SwiftData
 
 extension ModelContainer {
-    /// An in-memory container for SwiftUI previews.
+    /// An in-memory container for previews and tests.
     static func preview(withSampleData: Bool) -> ModelContainer {
-        // Previews and tests can't continue without a container, and an
-        // in-memory one with these fixed types only fails on a programming
+        // An in-memory container of fixed types fails only on a programming
         // error, so crashing is the clearest report.
         let container = try! ModelContainer(
             for: Topic.self, ThoughtEvent.self,

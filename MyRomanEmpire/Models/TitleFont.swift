@@ -7,13 +7,13 @@ import CoreText
 import OSLog
 import SwiftUI
 
-/// The font of the page titles, which people can change in Settings.
+/// The page titles' font, chosen in Settings.
 ///
-/// Cinzel, the font of the logo, is the default. Forum is for people who'd
-/// rather not read titles in all capitals, and Lexend, designed for easier
-/// reading, is for people with dyslexia. Choosing Lexend sets the rest of the
-/// app's text in it too. All three are bundled under the SIL Open Font
-/// License, with their licenses beside them in `Resources/Fonts`.
+/// Cinzel, the logo's font, is the default. Forum is for people who'd rather
+/// not read titles in all capitals. Lexend, designed for easier reading,
+/// is for people with dyslexia or otherwise want a more accessible font.
+/// Choosing Lexend sets the rest of the app's text too. All three are bundled
+/// under the SIL Open Font License, with their licenses in `Resources/Fonts`.
 enum TitleFont: String, CaseIterable, Identifiable {
     case cinzel
     case forum
@@ -21,12 +21,10 @@ enum TitleFont: String, CaseIterable, Identifiable {
 
     /// The `UserDefaults` key the choice is saved under.
     static let storageKey = "titleFont"
-    /// The font until someone chooses another: Cinzel, the logo's font.
     static let standard = TitleFont.cinzel
 
     var id: Self { self }
 
-    /// The font's name, to show in Settings.
     var name: String {
         switch self {
         case .cinzel: "Cinzel"
@@ -73,7 +71,7 @@ enum TitleFont: String, CaseIterable, Identifiable {
         return .custom(postScriptName, size: size, relativeTo: style)
     }
 
-    /// The name iOS looks the font up by.
+    /// The name iOS looks the font up by, which isn't always its file's name.
     var postScriptName: String {
         switch self {
         case .cinzel: "Cinzel-Bold"
@@ -84,15 +82,14 @@ enum TitleFont: String, CaseIterable, Identifiable {
 
     // MARK: - Text
 
-    /// Whether the app's other text is set in this font too, not just the
-    /// titles. Only Lexend's is, since it's made for easier reading at any
-    /// size, while Cinzel's capitals and Forum are for titles.
+    /// Whether the rest of the app's text is set in this font too. Only
+    /// Lexend's is, as it's made for reading at any size. Cinzel and Forum are
+    /// for titles.
     var isUsedForText: Bool { self == .lexend }
 
-    /// The font for text in `style`, at that style's size and scaling with
-    /// it, or nil when the system font is used for text. The system font
-    /// turns heavier with Bold Text by itself, and `isBoldTextOn` does the
-    /// same for Lexend.
+    /// Lexend at `style`'s size, scaling with it, or `nil` when text is in the
+    /// system font. `isBoldTextOn` sets Lexend a weight heavier, as Bold Text
+    /// does the system font by itself.
     func textFont(_ style: Font.TextStyle, weight: Font.Weight? = nil, isBoldTextOn: Bool = false) -> Font? {
         guard isUsedForText else { return nil }
         _ = Self.isEveryFontRegistered
@@ -112,13 +109,10 @@ enum TitleFont: String, CaseIterable, Identifiable {
 
     // MARK: - Registering
 
-    /// The bundled font files, without their extension: each title font,
-    /// plus the Lexend weights for text.
     private static let fileNames = ["Cinzel-Bold", "Forum-Regular", "Lexend-Bold", "Lexend-Regular", "Lexend-SemiBold"]
 
-    /// Whether the bundled fonts registered with iOS, which they do the first
-    /// time a title asks for its font. Registering here rather than at launch
-    /// means previews and tests, which don't start the app, get the fonts too.
+    /// Whether the bundled fonts registered with iOS. They register on first
+    /// use, so previews and tests have them as well as the app.
     private static let isEveryFontRegistered = registerAll()
 
     private static func registerAll() -> Bool {
@@ -141,16 +135,15 @@ enum TitleFont: String, CaseIterable, Identifiable {
 }
 
 extension EnvironmentValues {
-    /// The title font chosen in Settings. `RootView` reads the saved choice
-    /// and sets it here for every view below it. Only the Font screen, which
-    /// changes it, reads it from storage itself.
+    /// The title font chosen in Settings, set here by `RootView` from the
+    /// saved choice. Only the Font screen, which changes it, reads storage
+    /// itself.
     @Entry var titleFont = TitleFont.standard
 }
 
 private extension Font.TextStyle {
-    /// The style's size at the default text size, from Apple's Human
-    /// Interface Guidelines. Custom fonts scale from it with the user's text
-    /// size, like the system font.
+    /// The system font's size for the style at the default text size, which
+    /// custom fonts scale from with the user's text size.
     var size: CGFloat {
         switch self {
         case .extraLargeTitle2: 28

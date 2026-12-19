@@ -7,18 +7,14 @@ import CoreLocation
 import Foundation
 import Observation
 
-/// Supplies the device location for logged thoughts.
+/// Supplies the device location for logged thoughts: the best fix on hand
+/// right away, and while the app stays open, one taken closer to the tap. See
+/// `ThoughtLogger`.
 ///
-/// A tap first gets the best location already available: this app's latest fix
-/// or the one iOS has cached. That way it is saved with a location even if
-/// the user leaves right away. While the app stays open, a fix closer to
-/// the moment of the tap may replace it.
+/// Locations are recorded only with Precise Location on. Without it, fixes
+/// are accurate only to a few kilometers, so taps are saved without one.
 ///
-/// Locations are only recorded with Precise Location on. With it off, fixes are
-/// only accurate to a few kilometers, so taps are saved without a location.
-///
-/// Permission is first requested the first time a location is needed.
-/// usually the first tap on a topic.
+/// Permission is asked for on the first tap on a topic.
 @Observable
 final class LocationProvider: LocationSource {
     /// How far, in seconds, a fix's time may be from a tap and still count.
@@ -28,7 +24,8 @@ final class LocationProvider: LocationSource {
     static let refineTimeout: Duration = .seconds(20)
     /// The largest uncertainty accepted, in meters.
     static let maxUncertainty: CLLocationAccuracy = 500
-    /// A fix taken this close to the tap is treated as taken at the tap.
+    /// A fix taken within this many seconds of a tap counts as taken at the
+    /// tap.
     static let freshWindow: TimeInterval = 10
 
     private(set) var latestLocation: CLLocation?
@@ -51,8 +48,8 @@ final class LocationProvider: LocationSource {
         }
     }
 
-    /// If the user has granted permission but turned off Precise Location.
-    /// Nothing would be recorded, so there is no point running updates.
+    /// Whether permission is granted with Precise Location off, in which case
+    /// nothing would be recorded, so updates aren't worth running.
     var isApproximateOnly: Bool {
         isAuthorized && manager.accuracyAuthorization == .reducedAccuracy
     }
@@ -82,10 +79,8 @@ final class LocationProvider: LocationSource {
         settleAllWaiters()
     }
 
-    /// The best usable location available right now for a thought logged
-    /// at `date`: this app's latest fix or the one iOS has cached, whichever
-    /// was taken closer to `date`. Nil if neither is recent or
-    /// accurate enough.
+    /// This app's latest fix or the one iOS has cached, whichever was taken
+    /// closer to `date`, or `nil` if neither is recent or accurate enough.
     func bestAvailableLocation(for date: Date) -> CLLocation? {
         [latestLocation, manager.location]
             .compactMap { $0 }
@@ -117,8 +112,8 @@ final class LocationProvider: LocationSource {
     private func handle(_ update: CLLocationUpdate) {
         isStationary = update.stationary
         if update.accuracyLimited {
-            // Precise Location is off (for example, chosen at the permission
-            // prompt), so no fix will be usable. Release waiting taps now.
+            // Precise Location was turned off, such as at the permission
+            // prompt, so no fix will be usable. Settle the waiting taps now.
             settleAllWaiters()
         } else if let location = update.location {
             latestLocation = location
@@ -147,7 +142,6 @@ final class LocationProvider: LocationSource {
 
     /// Whether `fix` is good enough to record for a thought logged at `date`.
     private func isUsable(_ fix: CLLocation, for date: Date) -> Bool {
-        // Approximate locations are never recorded.
         guard manager.accuracyAuthorization == .fullAccuracy else { return false }
         // A negative accuracy means Core Location considers the fix invalid.
         guard fix.horizontalAccuracy >= 0, fix.horizontalAccuracy <= Self.maxUncertainty else { return false }

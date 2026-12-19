@@ -11,9 +11,8 @@ import SwiftUI
 enum TileDensity {
     /// A column with room to spare.
     case regular
-    /// A column holding every topic there's room for, set tighter so all of
-    /// them fit above the page bar without scrolling, on an iPhone 16 Pro
-    /// or larger.
+    /// A full column, set tighter so every topic fits above the page bar
+    /// without scrolling on an iPhone 16 Pro or larger.
     case snug
     /// Landscape iPhone, which is short, in a 2 × 2 grid of smaller tiles.
     case compact
@@ -34,7 +33,6 @@ enum TileDensity {
         }
     }
 
-    /// The space between tiles.
     var spacing: CGFloat {
         switch self {
         case .regular: 24

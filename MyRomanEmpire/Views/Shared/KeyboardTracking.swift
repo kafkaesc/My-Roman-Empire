@@ -6,9 +6,7 @@
 import SwiftUI
 import UIKit
 
-/// Keeps a binding set to where the top of the keyboard will be, in screen
-/// points, or `nil` while it's hidden. It's set as the keyboard starts to
-/// move, inside `animation`, so views can move along with it.
+/// See `trackKeyboardTop(_:animation:)`.
 struct KeyboardTracking: ViewModifier {
     @Binding var keyboardTop: CGFloat?
     let animation: Animation
@@ -27,7 +25,8 @@ struct KeyboardTracking: ViewModifier {
 
 extension View {
     /// Keeps `keyboardTop` set to where the top of the keyboard will be, in
-    /// screen points, or `nil` while it's hidden, changing it in `animation`.
+    /// screen points, or `nil` while it's hidden. It changes as the keyboard
+    /// starts to move, in `animation`, so views can move along with it.
     func trackKeyboardTop(_ keyboardTop: Binding<CGFloat?>, animation: Animation) -> some View {
         modifier(KeyboardTracking(keyboardTop: keyboardTop, animation: animation))
     }

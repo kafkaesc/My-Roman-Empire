@@ -3,12 +3,12 @@
 //  MyRomanEmpire
 //
 
-/// The app's pages, in the order they sit side by side, left to right.
+/// The app's pages, in the order they sit side by side.
 ///
-/// Nonisolated, since a scroll position, which can be used off the main
-/// actor, identifies pages by it.
+/// Nonisolated, so `ScrollPosition`, which can be used off the main actor,
+/// can identify pages by it.
 nonisolated enum AppPage: CaseIterable, Hashable, Identifiable {
-    /// How often and where topics come to mind, over time.
+    /// How often and where topics come to mind. Coming soon.
     case trends
     /// The topic tiles, where a tap logs a thought.
     case home

@@ -5,9 +5,9 @@
 
 import SwiftUI
 
-/// Sets a tile's or card's emoji in a system font of `size`. A font's size
-/// doesn't animate, so a plain change would jump at once while the tiles
-/// around it grow or shrink. This passes every size in between instead.
+/// Sets a tile's or card's emoji in a system font of `size`, animatably. A
+/// font's size doesn't animate on its own, so it would jump while the tiles
+/// around it resize.
 struct EmojiFont: ViewModifier, Animatable {
     var size: CGFloat
 

@@ -5,15 +5,14 @@
 
 import SwiftUI
 
-/// The card a topic's tile turns into while it's created or edited, in the
-/// same place and at the same size as the tile.
+/// The card for creating or editing a topic, the size of a tile, in place of
+/// the topic's tile or the Add Topic button.
 ///
 /// Tapping the emoji opens the emoji picker. ✓ or Return saves. The X
 /// discards a new topic (gray) or asks to delete an existing one (red).
 ///
-/// A new card grows out of the Add Topic button, and an existing topic's
-/// card out of its tile: the card's background shares `morphID` with the
-/// background of the view it replaces.
+/// A new card grows out of the Add Topic button, and an existing topic's card
+/// out of its tile, sharing `morphID` with that view's background.
 struct TopicEditor: View {
     @Binding var draft: TopicDraft
     var isNameFocused: FocusState<Bool>.Binding
@@ -32,7 +31,7 @@ struct TopicEditor: View {
 
     /// How long the card takes to grow out of the Add Topic button.
     private static let growDuration: Duration = .seconds(Motion.morphDuration)
-    /// How long the card stays open before the ring beats behind the emoji.
+    /// How long after the card lands the ring beats behind the emoji.
     private static let pulseDelay: Duration = .seconds(5)
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -41,8 +40,8 @@ struct TopicEditor: View {
     @State private var hasLanded = false
     /// Becomes true `pulseDelay` after the card lands, which beats the ring.
     @State private var isPulseDue = false
-    /// Whether the emoji has been tapped since the card opened. If so, the
-    /// pulse that hints at tapping it isn't needed.
+    /// Whether the emoji was tapped since the card opened, making the pulse
+    /// that hints at it unneeded.
     @State private var hasTappedEmoji = false
 
     /// A new card shows its content once it lands, and hides it as it
@@ -72,9 +71,9 @@ struct TopicEditor: View {
             .task { await land() }
     }
 
-    /// The name a tile would show, to size the card by: the saved name for an
-    /// existing topic, so the card matches its tile while the name changes,
-    /// or a one-line name for a new topic, like most tiles around it.
+    /// The name the card is sized for: an existing topic's saved name, so the
+    /// card keeps its tile's size as the name changes, or a one-line name for
+    /// a new topic.
     private var sizingName: String {
         draft.topic?.name ?? "Name"
     }
@@ -126,7 +125,8 @@ struct TopicEditor: View {
     /// be tapped. It's skipped if the emoji was tapped first. With Reduce
     /// Motion it only fades in and out, without growing.
     private var pulseRing: some View {
-        // The animator's closure can't read the environment directly.
+        // Copied out, since the animator's closure can't read the view's
+        // properties.
         let doesGrow = !reduceMotion
         return Circle()
             .fill(.tint.opacity(0.3))

@@ -143,7 +143,8 @@ private enum Profile: CaseIterable, Identifiable {
         }
     }
 
-    /// The service's logo, from Simple Icons, which are public domain.
+    /// The service's logo, from Simple Icons, whose files are CC0.
+    /// Each logo is still its company's trademark.
     var logo: ImageResource {
         switch self {
         case .gitHub: .gitHubLogo

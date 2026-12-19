@@ -5,19 +5,17 @@
 
 import SwiftUI
 
-/// The button that opens a new topic's card. The card grows out of it, and
-/// shrinks back into it when the card is discarded.
+/// The button that opens a new topic's card, which grows out of it and, if
+/// discarded, shrinks back into it.
 ///
-/// Only one box shows at any moment. Opening, the card starts as an exact
-/// copy of the button, label and all, drawn over the card's background. The
-/// button vanishes in the same frame, so the swap can't be seen. Then that
-/// one box moves and grows into the card's spot while the label fades out
-/// and the button's color fades to the card's.
+/// Only one box ever shows. On opening, the card starts as an exact copy of
+/// the button, drawn over the card's own background, as the button vanishes
+/// in the same frame. The box then grows into the card's spot while the copy
+/// fades into the card's look.
 ///
-/// Closing runs the same way backward, with `shrinkingIntoAddTopicButton`:
-/// the card shrinks and moves into the button's spot while it turns back
-/// into a copy of the button. Once it matches exactly, the card goes and the
-/// button comes back in the same frame.
+/// Closing runs backward, with `shrinkingIntoAddTopicButton(_:from:to:)`.
+/// Once the card matches the button exactly, it goes and the button comes
+/// back in the same frame.
 struct AddTopicButton: View {
     /// Shared with a new card's background, so the card grows out of the
     /// button.
@@ -25,18 +23,16 @@ struct AddTopicButton: View {
     let namespace: Namespace.ID
     let action: () -> Void
 
-    /// The new card's transition in: from covered by the button's copy to
-    /// uncovered. It runs in the same animation as the card's growth, so the
-    /// fading keeps step with it.
+    /// A new card's transition in, from covered by the button's copy to
+    /// uncovered, in the same animation as its growth.
     static let cardInsertion = AnyTransition.modifier(
         active: CoverStrength(strength: 1),
         identity: CoverStrength(strength: 0)
     )
 
-    /// The button's transition. It vanishes at once, since the card's copy
-    /// of it shows from that same frame. A card shrinking back into it
-    /// becomes its exact copy first, so it comes back at once too. After a
-    /// new topic is saved, it fades in.
+    /// Vanishes at once, since the card's copy of the button shows from that
+    /// same frame, and fades back in after a new topic is saved. After a
+    /// discard it returns unanimated, as the card has become its copy.
     static let transition = AnyTransition.asymmetric(
         insertion: .opacity,
         removal: .opacity.animation(.linear(duration: 0))
@@ -52,8 +48,7 @@ struct AddTopicButton: View {
             }
     }
 
-    /// Takes up the button's space without showing anything, to keep the
-    /// space while the button is away.
+    /// Holds the button's space while it's away, showing nothing.
     static var placeholder: some View {
         Button {} label: { label }
             .buttonStyle(.prominent)
@@ -64,12 +59,12 @@ struct AddTopicButton: View {
         Label("Add Topic", systemImage: "plus")
     }
 
-    /// A copy of the button's look, filling whatever frame it's given. At a
-    /// `strength` of 1 it matches the button exactly, and at 0 it's empty.
-    /// The label shows only near full strength, when the copy is near the
-    /// button's size, and the color fades over the whole way.
+    /// A copy of the button's look, filling the frame it's given: exact at a
+    /// `strength` of 1, and empty at 0. The label shows only near full
+    /// strength, when the copy is near the button's size, while the color
+    /// fades the whole way.
     ///
-    /// Both are always there, only invisible at 0. A view added partway
+    /// Both stay in the view at 0, only invisible, since a view added partway
     /// through the keyboard lift would skip to where the lift ends.
     static func cover(strength: Double) -> some View {
         ZStack {
@@ -94,16 +89,14 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Shrinks a discarded new card into the Add Topic button while
-    /// `isShrinking`: a box drawn over the card shrinks from `cardSize`, the
-    /// card's size when it started, to `buttonSize`, around the card's
-    /// center, while it turns into a copy of the button. The card is clipped
-    /// to the box, so its fading content stays inside it.
+    /// While `isShrinking`, shrinks a discarded new card into the Add Topic
+    /// button: a box over the card shrinks around its center from `cardSize`
+    /// to `buttonSize` as it turns into a copy of the button, with the card
+    /// clipped to it.
     ///
     /// The tiles' layout moves the card to the button's spot in the same
-    /// steps, so the box keeps its place among the tiles as they close up the
-    /// card's spot, loosen when the last slot frees up, and drop as the
-    /// keyboard goes. The card's background is hidden while the box shows.
+    /// animation, so the box keeps its place among the tiles as they close up,
+    /// loosen, and drop with the keyboard.
     func shrinkingIntoAddTopicButton(_ isShrinking: Bool, from cardSize: CGSize, to buttonSize: CGSize) -> some View {
         modifier(ShrinkIntoButton(
             progress: isShrinking ? 1 : 0,
@@ -113,9 +106,8 @@ extension View {
     }
 }
 
-/// Passes the cover's strength down to a new card's background. It's
-/// animatable, so it passes every step between the two ends of the
-/// transition, not just the ends.
+/// Passes the cover's strength down to a new card's background, at every
+/// step of the transition, since it's animatable.
 private struct CoverStrength: ViewModifier, Animatable {
     var strength: Double
 
@@ -141,8 +133,8 @@ private struct ShrinkIntoButton: ViewModifier, Animatable {
         set { progress = newValue }
     }
 
-    /// Switched at the same step as the box's first move, so the card is
-    /// never left with neither its own background nor the box.
+    /// On from the box's first step, so the card always has either its own
+    /// background or the box.
     private var isShrinking: Bool { progress > 0 }
 
     private var boxWidth: CGFloat {
@@ -164,10 +156,9 @@ private struct ShrinkIntoButton: ViewModifier, Animatable {
                     AddTopicButton.cover(strength: progress)
                 }
                 .frame(width: boxWidth, height: boxHeight)
-                // Always there, only invisible until the card starts
-                // shrinking. Added then, partway through the keyboard lift,
-                // it would skip to where the lift ends instead of moving with
-                // the tiles.
+                // Always there, only invisible until shrinking starts, since
+                // added partway through the keyboard lift, it would skip to
+                // where the lift ends.
                 .opacity(isShrinking ? 1 : 0)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)

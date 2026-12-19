@@ -8,11 +8,10 @@ import SwiftUI
 /// The Settings page: a menu of screens, Font and About for now. A screen
 /// opens over the menu, with a back button, and the page bar stays below.
 struct SettingsPage: View {
-    /// Whether a screen from the menu is open. While it is, swiping between
-    /// pages is locked, so a swipe back to the menu can't slide to the home
-    /// page instead.
+    /// Whether a screen from the menu is open, which locks swiping between
+    /// pages, so a swipe back to the menu can't slide to the home page.
     @Binding var isScreenOpen: Bool
-    /// How far the page bar reaches up from the bottom of the screen, or 0
+    /// How far the page bar reaches up from the bottom of the safe area, or 0
     /// when it runs down a side.
     let bottomBarDepth: CGFloat
 
@@ -35,9 +34,8 @@ struct SettingsPage: View {
                 }
             }
         }
-        // Room to scroll the last row clear of the page bar. The stack lays
-        // its screens out over the whole screen, so they're given only the
-        // screen's own safe area, not the bar's.
+        // Room to scroll the last row clear of the page bar, since the
+        // stack's screens get the screen's safe area but not the bar's.
         .contentMargins(.bottom, bottomBarDepth, for: .scrollContent)
         .onChange(of: path.isEmpty, initial: true) { _, isEmpty in
             isScreenOpen = !isEmpty

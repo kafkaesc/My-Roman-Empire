@@ -6,8 +6,7 @@
 import Foundation
 import SwiftData
 
-/// Something the user thinks about all the time a name and an
-/// associated emoji. The count is derived from the logged events.
+/// Something the user thinks about all the time, with a name and an emoji.
 @Model
 final class Topic {
     /// The most topics a user can track at once.

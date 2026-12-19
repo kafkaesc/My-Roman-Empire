@@ -7,19 +7,18 @@ import SwiftData
 import SwiftUI
 import UIKit
 
-/// The app's pages side by side, with the page bar along the bottom. It
-/// opens on the home page. Swiping slides to the page beside it, and the
-/// bar's highlight follows.
+/// The app's pages side by side, opening on the home page, with the page bar
+/// along the bottom.
 ///
 /// In landscape on iPhone, the bar runs down the side away from the Dynamic
-/// Island instead, mostly in the margin kept clear on that side to match the
-/// island's. Turning the phone the other way moves it to the other side, so
-/// it's under either thumb.
+/// Island, mostly in the margin iOS keeps clear there to match the island's.
+/// Turning the phone around moves it to the other side, so it suits
+/// right- and left-handed users.
 ///
 /// While the home page has a card open or is in edit mode, the pages stay
-/// put, so a sideways drag while typing or rearranging can't slide away.
-/// Swiping is also off while Settings shows one of its screens, so a swipe
-/// back to its menu can't slide to the home page, though the bar still works.
+/// put, so a sideways drag mid-edit can't slide away. Swiping is also off
+/// while Settings shows one of its screens, so a swipe back to its menu can't
+/// slide to the home page, though the bar still works.
 struct RootView: View {
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -29,17 +28,17 @@ struct RootView: View {
     @State private var pagePosition = ScrollPosition(id: AppPage.home)
     /// The page in view, or mostly in view mid-swipe. The bar highlights it.
     @State private var visiblePage = AppPage.home
-    /// The page last scrolled to and stopped on. It's scrolled back into
-    /// view when the pages change width, such as when the phone turns,
-    /// since the scroll view keeps its offset in points instead.
+    /// The page last stopped on. It's scrolled back into view when the pages
+    /// change width, as when the phone turns, since the scroll view would
+    /// otherwise keep its offset in points.
     @State private var settledPage = AppPage.home
     @State private var isNavigationLocked = false
     @State private var isSettingsScreenOpen = false
     @State private var interfaceOrientation = UIInterfaceOrientation.unknown
 
-    /// Whether swiping between pages is off. A Settings screen only locks it
-    /// while the Settings page is the one stopped on, so swiping still works
-    /// after the bar moves to another page with a screen left open.
+    /// Whether swiping between pages is off. A Settings screen locks it only
+    /// while Settings is the page stopped on, so swiping still works after the
+    /// bar moves away with a screen left open.
     private var isSwipingLocked: Bool {
         if isNavigationLocked { return true }
         return isSettingsScreenOpen && settledPage == .settings
@@ -64,7 +63,7 @@ struct RootView: View {
         return max(margin, PageBar.depth)
     }
 
-    /// How far the page bar reaches up from the bottom of the screen, or 0
+    /// How far the page bar reaches up from the bottom of the safe area, or 0
     /// when it runs down a side.
     private var bottomBarDepth: CGFloat {
         if barEdge == .bottom { return PageBar.depth }
@@ -77,14 +76,13 @@ struct RootView: View {
     }
 
     var body: some View {
-        // Read in the same pass as the layout, so the pages are never laid
-        // out with an old width or old margins, such as before they're first
-        // measured, which would leave paging off center.
+        // A reader, not measured state, so the pages are never laid out with
+        // an old width or margins, which would throw paging off center.
         GeometryReader { proxy in
             pages(in: proxy)
         }
-        // For text that sets no style of its own, such as list rows and
-        // paragraphs, so it's in Lexend too when that's chosen.
+        // So text with no style of its own, such as list rows, is in Lexend
+        // too when that's chosen.
         .textFont(.body)
         // The keyboard covers the bar instead of pushing it up. The home
         // page lifts its open card above the keyboard itself.
@@ -103,8 +101,8 @@ struct RootView: View {
         let pageWidth = proxy.size.width + insets.leading + insets.trailing
         return ScrollView(.horizontal) {
             HStack(spacing: 0) {
-                // Every page stays built, not just the visible one, so the
-                // home page keeps its state while another page shows.
+                // Not lazy, so the home page keeps its state while another
+                // page shows.
                 ForEach(AppPage.allCases) { page in
                     content(for: page)
                         // The side margins, widened for a side bar, are kept
@@ -112,13 +110,9 @@ struct RootView: View {
                         // scroll view, which paging assumes.
                         .padding(.leading, room(on: .leading, in: insets))
                         .padding(.trailing, room(on: .trailing, in: insets))
-                        // Only the width, as they fill the height regardless.
-                        // It's worked out in the same pass that sizes the
-                        // scroll view. Sized with `containerRelativeFrame`,
-                        // the pages took a new width a pass later, so when the
-                        // phone turned, the scroll back to the page stopped on
-                        // missed the turn's animation, and for most of the
-                        // turn another page or blank space showed instead.
+                        // Not `containerRelativeFrame`, which resized the
+                        // pages a pass late, so turning the phone showed
+                        // another page or blank space for most of the turn.
                         .frame(width: pageWidth)
                 }
             }
@@ -147,16 +141,14 @@ struct RootView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if barEdge == .bottom { pageBar }
         }
-        // Edge to edge, so pages slide in and out at the screen's edges, and
-        // the pages beside the one in view sit wholly off screen. Kept inside
-        // the margins, it drew past its sides, showing the next page beside
-        // the Dynamic Island. Ignoring the safe area also keeps it from adding
-        // margins of its own, which would shift every page sideways.
+        // Edge to edge, so the pages beside the one in view sit fully off
+        // screen. Inside the margins, it drew into them, showing the next page
+        // beside the Dynamic Island. This also keeps it from adding margins of
+        // its own, which would shift every page sideways.
         .ignoresSafeArea(edges: .horizontal)
-        // Out to the screen's edges, over the margin on its side. The bar
-        // is aligned in a frame of its own that reaches both edges. Aligned
-        // in the overlay instead, it stopped short of the right edge by the
-        // margin there, though not the left.
+        // The side bar covers the margin on its side. It's aligned in its own
+        // full-screen frame, since with the overlay's alignment, it stopped
+        // short of the right edge by the margin there.
         .overlay {
             if barEdge != .bottom {
                 pageBar

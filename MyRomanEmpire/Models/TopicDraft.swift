@@ -26,8 +26,8 @@ struct TopicDraft {
 
     var isNew: Bool { topic == nil }
 
-    /// The name as it's saved: without spaces or line breaks around it, and
-    /// no longer than `nameLimit`, however it was set.
+    /// The name as it's saved: trimmed of spaces and line breaks, and cut to
+    /// `nameLimit`.
     var trimmedName: String {
         String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.nameLimit))
     }
@@ -40,8 +40,8 @@ struct TopicDraft {
 
     /// What an edit to the name field was. See `nameEdit(from:to:)`.
     enum NameEdit: Equatable {
-        /// Typing, pasting or deleting, which leaves this name: on one line
-        /// and within `nameLimit`.
+        /// Typing, pasting or deleting, with the name it leaves, kept on one
+        /// line and within `nameLimit`.
         case text(String)
         /// The Return key, which saves the topic. The name stays as it was.
         case returnKey
@@ -49,10 +49,9 @@ struct TopicDraft {
 
     /// Reads an edit the name field made, from `oldName` to `newName`.
     ///
-    /// The field wraps to two lines, so it types Return as a line break
-    /// instead of submitting. An edit that adds a line break and nothing else
-    /// is Return. Other line breaks, such as in pasted text, become spaces, so
-    /// pasting can't save the topic or go past `nameLimit`.
+    /// The field wraps to two lines, so Return types a line break instead of
+    /// submitting. An edit that only adds a line break is Return. Other line
+    /// breaks, as in pasted text, become spaces, so a paste never saves.
     static func nameEdit(from oldName: String, to newName: String) -> NameEdit {
         let isReturnKey = newName.contains(where: \.isNewline) && newName.filter { !$0.isNewline } == oldName
         if isReturnKey { return .returnKey }

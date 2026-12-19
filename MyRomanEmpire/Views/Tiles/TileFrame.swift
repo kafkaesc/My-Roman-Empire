@@ -5,8 +5,8 @@
 
 import SwiftUI
 
-/// Sizes a tile's or card's content and puts the tile's square-cornered background
-/// behind it, so a card lines up exactly with the tile it replaces.
+/// Sizes a tile's or card's content and puts the tile's square-cornered
+/// background behind it, so a card lines up exactly with the tile it replaces.
 ///
 /// The background shares `morphID` with whatever it grows out of or into.
 /// While a new card grows out of the Add Topic button, the button's look

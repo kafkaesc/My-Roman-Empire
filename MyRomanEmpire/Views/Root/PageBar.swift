@@ -11,8 +11,6 @@ import SwiftUI
 ///
 /// It runs along the bottom of the screen, or in landscape on iPhone, down
 /// one side, with Trends at the top.
-///
-/// The selected page's icon is gold, and the others are a faded white.
 struct PageBar: View {
     @Binding var selection: AppPage
     /// The screen edge the bar runs along: bottom, leading or trailing.
@@ -104,8 +102,8 @@ struct PageBar: View {
         .accessibilityAddTraits(selection == page ? .isSelected : [])
     }
 
-    /// The MRE logo in a dark circle with a gold ring. The ring stays gold
-    /// on every page, and the logo fades to white off the home page.
+    /// The MRE logo in a dark circle with a gold ring. The ring stays gold on
+    /// every page, while the logo is gold only on the home page.
     private var emblem: some View {
         Button {
             select(.home)

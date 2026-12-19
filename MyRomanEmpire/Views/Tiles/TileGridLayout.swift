@@ -5,8 +5,7 @@
 
 import SwiftUI
 
-/// Arranges topic tiles in rows of `columns`: left to right, then top to
-/// bottom. A short last row is centered.
+/// Arranges topic tiles in rows of `columns`, centering a short last row.
 ///
 /// Given more height than the tiles need, it shares the extra evenly above,
 /// between and below the rows, so the tiles spread out to fill the screen.
@@ -18,24 +17,20 @@ struct TileGridLayout: Layout {
     var columns: Int
     /// The smallest gap between tiles, across and down.
     var spacing: CGFloat
-    /// How far the last tile has left the grid, from 0 (not at all) to 1
-    /// (gone). The grid shrinks and the other tiles move toward where they'd
-    /// be without it. The last tile moves toward `lastTileLanding` if there
-    /// is one, and otherwise keeps its place, for whatever is taking it away
-    /// to move it. Animating it slides everything along with that.
+    /// How far the last tile has left the grid, from 0 to 1. The grid shrinks
+    /// and the other tiles move toward where they'd be without it, while the
+    /// last tile moves toward `lastTileLanding`, or stays put without one.
     var lastTileDeparture: Double = 0
-    /// Where a departing last tile goes: centered below the grid's bottom
-    /// edge, like the button below the grid it turns into. It keeps its size
-    /// on the way, so whatever it turns into can shrink its look around its
-    /// center. Moved in the same steps as the other tiles, it can't fall
-    /// behind them or get ahead.
+    /// Where a departing last tile goes: centered below the grid, like the
+    /// button it turns into. It keeps its size on the way, so what it turns
+    /// into can shrink around its center, and it moves in step with the
+    /// other tiles.
     var lastTileLanding: Landing?
 
     private var departure: CGFloat { min(max(lastTileDeparture, 0), 1) }
 
-    /// Both animate. Animating any of a layout's values places the tiles
-    /// anew at every step, from the values at that step, so a spacing left
-    /// out here would jump to its new value at once.
+    /// The spacing animates too: a layout animating any value is placed anew
+    /// at every step, so a value left out here would jump at once.
     var animatableData: AnimatablePair<Double, CGFloat> {
         get { AnimatablePair(lastTileDeparture, spacing) }
         set {

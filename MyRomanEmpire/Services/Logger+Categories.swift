@@ -13,7 +13,8 @@ extension Logger {
         category: "Persistence"
     )
 
-    /// Failures loading data bundled with the app, such as the emoji list.
+    /// Failures loading files bundled with the app, such as
+    /// fonts and the emoji list.
     static let resources = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "MyRomanEmpire",
         category: "Resources"

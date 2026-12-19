@@ -6,16 +6,16 @@
 import SwiftData
 import SwiftUI
 
-/// A tile showing a topic's emoji, name and thought count.
+/// A tile showing a topic's emoji, name, and thought count.
 ///
 /// Tap logs a thought. Long-press enters edit mode, where delete (X) and edit
 /// (pencil) buttons slide down into every tile. Tapping a tile in edit mode
-/// also opens its editor.
+/// opens its editor.
 struct TopicTile: View {
     let topic: Topic
     let isEditing: Bool
-    /// Shared with the topic's card, so the tile resizes into the card when
-    /// editing starts, and back when it ends.
+    /// Shared with the topic's card, so the tile morphs into the card
+    /// as it opens, and back as it closes.
     let namespace: Namespace.ID
     let onLogThought: () -> Void
     let onStartEditing: () -> Void
@@ -29,16 +29,16 @@ struct TopicTile: View {
     var body: some View {
         content
             .gesture(
-                // Only a still tap or a still hold counts.
-                // Swipes across the tile do nothing.
+                // Only a still tap or hold counts. Swipes
+                // across the tile do nothing.
                 TapOrHoldGesture(
                     onPressChanged: { isPressed = $0 },
                     onTap: handleTap,
                     onHold: { if !isEditing { onStartEditing() } }
                 )
             )
-            // The buttons sit above the tile's gesture,
-            // so tapping one never logs a thought.
+            // The buttons sit above the tile's gesture, so tapping one
+            // never logs a thought.
             .overlay {
                 if isEditing {
                     editButtons
@@ -96,7 +96,6 @@ struct TopicTile: View {
         }
     }
 
-    /// A tap logs a thought, or in edit mode opens the topic's editor.
     private func handleTap() {
         if isEditing {
             onEdit()

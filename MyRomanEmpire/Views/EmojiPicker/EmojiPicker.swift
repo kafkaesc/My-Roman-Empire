@@ -5,13 +5,11 @@
 
 import SwiftUI
 
-/// A glass panel in the middle of the screen for choosing a topic's emoji,
-/// like an open folder on the Home Screen. Tapping outside it closes it
-/// without changing anything.
+/// A glass panel in the middle of the screen for choosing a topic's emoji.
+/// Tapping outside it closes it without changing anything.
 ///
-/// It suggests two rows of emoji: a fixed row, then a random one. Searching
-/// shows matches in their place, found by name and keyword like the iOS
-/// emoji keyboard, or exactly the emoji typed from the emoji keyboard.
+/// It suggests a fixed row of emoji and a random one. Searching shows matches
+/// in their place. See `EmojiCatalog.search(_:)`.
 ///
 /// The glass grows out of the card's emoji, which shares `zoomID`, and
 /// shrinks back into it when the picker closes.
