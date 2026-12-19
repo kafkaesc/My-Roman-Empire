@@ -270,47 +270,26 @@ struct HomeView: View {
     /// takes it out of one and puts it in the other, so the two are matched
     /// to slide it across with the tiles instead.
     private var movableBottomButton: some View {
-        bottomButtonContent
-            .matchedGeometryEffect(id: AnyHashable("bottomButton"), in: morphNamespace)
-            // A transition that changes nothing, but unlike none, keeps the
-            // old copy for the new one to start from.
-            .transition(.opacity.animation(.linear(duration: 0)))
-    }
-
-    /// See `HomeLayout.bottomButton`.
-    @ViewBuilder
-    private var bottomButtonContent: some View {
-        switch layout.bottomButton {
-        case .done:
-            Button("Done") {
+        HomeBottomButton(
+            kind: layout.bottomButton,
+            addTopicMorphID: AnyHashable(addButtonMorphID),
+            namespace: morphNamespace,
+            onDone: {
                 draft = nil
                 isEditing = false
+            },
+            onAddTopic: { draft = TopicDraft() },
+            onAddTopicSizeChange: { size in
+                // Partway through growing into a card, it can report once
+                // more.
+                guard !isCardOpen else { return }
+                addButtonSize = size
             }
-            .buttonStyle(.prominent)
-        case .addTopic:
-            addTopicButton
-        case .placeholder:
-            AddTopicButton.placeholder
-        case nil:
-            EmptyView()
-        }
-    }
-
-    private var addTopicButton: some View {
-        AddTopicButton(morphID: AnyHashable(addButtonMorphID), namespace: morphNamespace) {
-            draft = TopicDraft()
-        }
-        .onGeometryChange(for: CGSize.self) { geometry in
-            geometry.size
-        } action: { size in
-            // Partway through growing into a card, it can report once more.
-            guard !isCardOpen else { return }
-            addButtonSize = size
-        }
-        // A new card grows out of a copy of the button and shrinks back
-        // into one, so the button itself only vanishes and reappears.
-        // With Reduce Motion the card fades, so the button fades too.
-        .transition(reduceMotion ? Motion.quickFadeOut : AddTopicButton.transition)
+        )
+        .matchedGeometryEffect(id: AnyHashable("bottomButton"), in: morphNamespace)
+        // A transition that changes nothing, but unlike none, keeps the
+        // old copy for the new one to start from.
+        .transition(.opacity.animation(.linear(duration: 0)))
     }
 
     /// The open card. It writes to `draft` only while the card is open, so a
