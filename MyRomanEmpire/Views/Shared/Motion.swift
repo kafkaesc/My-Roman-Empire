@@ -24,6 +24,10 @@ enum Motion {
     /// Tiles moving to their spots in a new grid, such as after rotating.
     static let reflow = Animation.smooth(duration: 0.4)
 
+    /// A deleted tile or card sliding away before the others close up its
+    /// spot. It speeds up as it goes, like something pushed off screen.
+    static let depart = Animation.easeIn(duration: 0.28)
+
     /// A tile shrinking under a finger and springing back.
     static let press = Animation.snappy(duration: 0.15)
 

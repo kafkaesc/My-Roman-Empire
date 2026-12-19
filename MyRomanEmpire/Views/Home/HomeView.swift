@@ -55,6 +55,9 @@ struct HomeView: View {
     /// whole shrink. Measured as it goes, the card's frame would include its
     /// own shrinking and chase it.
     @State private var shrinkStart = CGRect.zero
+    /// A topic being deleted. Its tile, or its open card, slides away while
+    /// keeping its spot, and the topic is deleted once it's gone.
+    @State private var departingTopic: Topic?
 
     /// Space kept between the open card and the keyboard.
     private static let keyboardGap: CGFloat = 16
@@ -95,8 +98,9 @@ struct HomeView: View {
     private var isCardOpen: Bool { draft != nil }
 
     /// The other tiles are dimmed while a card is open. They brighten as a
-    /// discarded card shrinks, in the same motion.
-    private var areTilesDimmed: Bool { isCardOpen && !isShrinkingCard }
+    /// discarded card shrinks, or a deleted one slides away, in the same
+    /// motion.
+    private var areTilesDimmed: Bool { isCardOpen && !isShrinkingCard && departingTopic == nil }
 
     /// What the open card grows out of: the Add Topic button for a new topic,
     /// or the topic's tile. With Reduce Motion it matches nothing, so the
@@ -132,7 +136,7 @@ struct HomeView: View {
                         .modifier(FadeInOnAppear())
                         Spacer()
                     } else {
-                        tiles
+                        tiles(departureDistance: proxy.size.width)
                     }
 
                     bottomButton
@@ -221,7 +225,8 @@ struct HomeView: View {
         }
     }
 
-    private var tiles: some View {
+    /// A deleted tile slides `departureDistance` to the right as it leaves.
+    private func tiles(departureDistance: CGFloat) -> some View {
         TileGridLayout(
             columns: tileColumns,
             spacing: isCompact ? 12 : 24,
@@ -231,7 +236,7 @@ struct HomeView: View {
         ) {
             ForEach(topics) { topic in
                 if draft?.topic == topic {
-                    editor
+                    editor(departureDistance: departureDistance)
                 } else {
                     TopicTile(
                         topic: topic,
@@ -243,15 +248,16 @@ struct HomeView: View {
                         onDelete: { topicPendingDeletion = topic }
                     )
                     .opacity(areTilesDimmed ? 0.4 : 1)
+                    .departing(departingTopic == topic, by: departureDistance, reduceMotion: reduceMotion)
                     // A tap on a dimmed tile falls through to
                     // the background, the same as tapping outside.
-                    .allowsHitTesting(!isCardOpen)
+                    .allowsHitTesting(!isCardOpen && departingTopic == nil)
                     .disabled(isCardOpen)
                     .transition(Motion.quickFadeOut)
                 }
             }
             if draft?.isNew == true {
-                editor
+                editor(departureDistance: departureDistance)
             }
         }
         .padding(.top, isCompact ? 8 : 16)
@@ -313,7 +319,7 @@ struct HomeView: View {
 
     /// The open card. It writes to `draft` only while the card is open, so a
     /// late edit during its closing animation can't bring it back.
-    private var editor: some View {
+    private func editor(departureDistance: CGFloat) -> some View {
         TopicEditor(
             draft: Binding(
                 get: { draft ?? TopicDraft() },
@@ -346,6 +352,7 @@ struct HomeView: View {
             from: shrinkStart,
             to: addButtonFrame ?? shrinkStart
         )
+        .departing(departingTopic != nil && draft?.topic == departingTopic, by: departureDistance, reduceMotion: reduceMotion)
         .transition(cardTransition)
     }
 
@@ -437,16 +444,44 @@ struct HomeView: View {
         }
     }
 
+    /// Slides the topic's tile, or its open card, away to the right, then
+    /// deletes the topic, and the other tiles close up its spot.
+    ///
+    /// The tile keeps its spot while it slides, so nothing else moves until
+    /// it's gone. Saving is inside the second animation too, since the tiles
+    /// only learn the topic is gone when it's saved, and would snap into
+    /// place otherwise.
     private func delete(_ topic: Topic) {
-        withAnimation {
-            if draft?.topic == topic { draft = nil }
-            modelContext.delete(topic)
+        guard departingTopic == nil else { return }
+        if draft?.topic == topic { isNameFocused = false }
+        withAnimation(Motion.depart, completionCriteria: .logicallyComplete) {
+            departingTopic = topic
+        } completion: {
+            withAnimation(Motion.reflow) {
+                if draft?.topic == topic { draft = nil }
+                modelContext.delete(topic)
+                do {
+                    try modelContext.save()
+                } catch {
+                    Logger.persistence.error("Couldn't save after deleting a topic: \(error)")
+                }
+                departingTopic = nil
+            }
         }
-        do {
-            try modelContext.save()
-        } catch {
-            Logger.persistence.error("Couldn't save after deleting a topic: \(error)")
-        }
+    }
+}
+
+private extension View {
+    /// Slides a deleted tile or card `distance` to the right as it fades
+    /// out. With Reduce Motion it only fades.
+    ///
+    /// The distance comes from outside, not from measuring the view, since
+    /// a `visualEffect` around the open card's focused name field sets off
+    /// an endless update loop with the keyboard lift.
+    func departing(_ isDeparting: Bool, by distance: CGFloat, reduceMotion: Bool) -> some View {
+        let isSliding = isDeparting && !reduceMotion
+        return opacity(isDeparting ? 0 : 1)
+            .offset(x: isSliding ? distance : 0)
     }
 }
 
