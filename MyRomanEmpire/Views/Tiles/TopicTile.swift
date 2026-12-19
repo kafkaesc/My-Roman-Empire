@@ -23,10 +23,8 @@ struct TopicTile: View {
     let onDelete: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.tileDensity) private var density
     @State private var isPressed = false
-
-    private var isCompact: Bool { verticalSizeClass == .compact }
 
     var body: some View {
         content
@@ -54,18 +52,24 @@ struct TopicTile: View {
             .sensoryFeedback(.increase, trigger: topic.thoughtCount)
     }
 
-    private var content: some View {
+    /// A tile's emoji, name and thought count, stacked. The card that edits
+    /// a topic is sized by a hidden copy, so the two are the same height.
+    static func label(emoji: String, name: String, count: Int, density: TileDensity) -> some View {
         VStack(spacing: 4) {
-            Text(topic.emoji)
-                .font(.system(size: TileStyle.emojiSize(isCompact: isCompact)))
-            Text(topic.name)
+            Text(emoji)
+                .emojiFont(size: density.emojiSize)
+            Text(name)
                 .font(.headline)
                 .lineLimit(2)
                 .multilineTextAlignment(.center)
-            Text(topic.thoughtCount, format: .number)
-                .font((isCompact ? Font.title2 : .title).bold().monospacedDigit())
-                .contentTransition(.numericText(value: Double(topic.thoughtCount)))
+            Text(count, format: .number)
+                .font(density.countFont)
+                .contentTransition(.numericText(value: Double(count)))
         }
+    }
+
+    private var content: some View {
+        Self.label(emoji: topic.emoji, name: topic.name, count: topic.thoughtCount, density: density)
         // An AnyHashable, like the card's ID, so the two match.
         .tileFrame(morphID: AnyHashable(topic.persistentModelID), in: namespace)
         .contentShape(.rect)

@@ -25,8 +25,8 @@ struct PageTitle: View {
             // Shrinks rather than wraps at the largest text sizes, since
             // Cinzel's capitals run wide.
             .minimumScaleFactor(0.6)
-            .padding(.top, isCompact ? 8 : 24)
-            .padding(.bottom, isCompact ? 4 : 16)
+            .padding(.top, isCompact ? 8 : 16)
+            .padding(.bottom, isCompact ? 4 : 8)
             .accessibilityAddTraits(.isHeader)
     }
 }

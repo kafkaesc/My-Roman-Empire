@@ -17,7 +17,7 @@ struct TileFrame: ViewModifier {
 
     @Environment(\.addTopicButtonCover) private var addTopicButtonCover
     @Environment(\.isTileBackgroundHidden) private var isBackgroundHidden
-    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.tileDensity) private var density
 
     func body(content: Content) -> some View {
         content
@@ -28,7 +28,7 @@ struct TileFrame: ViewModifier {
             // row match the tallest. With no height offered it keeps its
             // natural size.
             .frame(maxHeight: .infinity)
-            .padding(.vertical, TileStyle.verticalPadding(isCompact: verticalSizeClass == .compact))
+            .padding(.vertical, density.verticalPadding)
             .background {
                 Rectangle()
                     .fill(.fill.tertiary)
@@ -36,14 +36,18 @@ struct TileFrame: ViewModifier {
                         AddTopicButton.cover(strength: addTopicButtonCover)
                     }
                     .opacity(isBackgroundHidden ? 0 : 1)
+                    // At once, since what takes its place shows at once.
+                    // Faded, it would linger behind as a second card.
+                    .animation(nil, value: isBackgroundHidden)
                     .matchedGeometryEffect(id: morphID, in: namespace)
             }
     }
 }
 
 extension EnvironmentValues {
-    /// Whether a tile's or card's background is hidden, such as while a new
-    /// card shrinking into the Add Topic button draws its own.
+    /// Whether a tile's or card's background is hidden, such as while a
+    /// discarded new card's box shrinks into the Add Topic button in its
+    /// place.
     @Entry var isTileBackgroundHidden = false
 }
 

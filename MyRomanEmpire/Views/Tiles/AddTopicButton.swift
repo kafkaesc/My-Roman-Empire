@@ -94,17 +94,22 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Shrinks a new card into the Add Topic button as `progress` goes from 0
-    /// to 1: it moves from `frame`, where it's laid out, to `buttonFrame`,
-    /// resizing the whole way, while it turns into a copy of the button.
-    /// Both frames are in the same coordinate space. The card's content
-    /// should fade as it starts.
-    func shrinkingIntoAddTopicButton(
-        progress: Double,
-        from frame: CGRect,
-        to buttonFrame: CGRect
-    ) -> some View {
-        modifier(ShrinkIntoButton(progress: progress, frame: frame, buttonFrame: buttonFrame))
+    /// Shrinks a discarded new card into the Add Topic button while
+    /// `isShrinking`: a box drawn over the card shrinks from `cardSize`, the
+    /// card's size when it started, to `buttonSize`, around the card's
+    /// center, while it turns into a copy of the button. The card is clipped
+    /// to the box, so its fading content stays inside it.
+    ///
+    /// The tiles' layout moves the card to the button's spot in the same
+    /// steps, so the box keeps its place among the tiles as they close up the
+    /// card's spot, loosen when the last slot frees up, and drop as the
+    /// keyboard goes. The card's background is hidden while the box shows.
+    func shrinkingIntoAddTopicButton(_ isShrinking: Bool, from cardSize: CGSize, to buttonSize: CGSize) -> some View {
+        modifier(ShrinkIntoButton(
+            progress: isShrinking ? 1 : 0,
+            cardSize: cardSize,
+            buttonSize: buttonSize
+        ))
     }
 }
 
@@ -124,54 +129,66 @@ private struct CoverStrength: ViewModifier, Animatable {
     }
 }
 
-/// See `shrinkingIntoAddTopicButton(progress:from:to:)`. It's animatable, so
-/// the card's size, position and color all follow one curve.
-///
-/// The card itself only moves. Scaling it, even by 1, sets its focused name
-/// field and the keyboard lift fighting without end. Instead its background
-/// is drawn here at the shrinking size, in place of its own, and its content
-/// rides along while it fades.
+/// See `shrinkingIntoAddTopicButton(_:from:to:)`. It's animatable, so the
+/// box's size and color follow one curve.
 private struct ShrinkIntoButton: ViewModifier, Animatable {
     var progress: Double
-    let frame: CGRect
-    let buttonFrame: CGRect
+    let cardSize: CGSize
+    let buttonSize: CGSize
 
     var animatableData: Double {
         get { progress }
         set { progress = newValue }
     }
 
-    private var hasStarted: Bool { progress > 0 }
+    /// Switched at the same step as the box's first move, so the card is
+    /// never left with neither its own background nor the box.
+    private var isShrinking: Bool { progress > 0 }
 
-    private var size: CGSize {
-        CGSize(
-            width: frame.width + (buttonFrame.width - frame.width) * progress,
-            height: frame.height + (buttonFrame.height - frame.height) * progress
-        )
+    private var boxWidth: CGFloat {
+        cardSize.width + (buttonSize.width - cardSize.width) * progress
     }
 
-    private var shift: CGSize {
-        CGSize(
-            width: (buttonFrame.midX - frame.midX) * progress,
-            height: (buttonFrame.midY - frame.midY) * progress
-        )
+    private var boxHeight: CGFloat {
+        cardSize.height + (buttonSize.height - cardSize.height) * progress
     }
 
     func body(content: Content) -> some View {
         content
-            .environment(\.isTileBackgroundHidden, hasStarted)
-            // Always there, only invisible until the card starts shrinking.
-            // Added then, partway through the keyboard lift, it would skip
-            // to where the lift ends instead of moving with the card.
-            .background {
+            .environment(\.isTileBackgroundHidden, isShrinking)
+            .clipShape(ShrinkingBox(size: isShrinking ? CGSize(width: boxWidth, height: boxHeight) : nil))
+            .overlay {
                 ZStack {
                     Rectangle()
                         .fill(.fill.tertiary)
-                        .opacity(hasStarted ? 1 : 0)
                     AddTopicButton.cover(strength: progress)
                 }
-                .frame(width: size.width, height: size.height)
+                .frame(width: boxWidth, height: boxHeight)
+                // Always there, only invisible until the card starts
+                // shrinking. Added then, partway through the keyboard lift,
+                // it would skip to where the lift ends instead of moving with
+                // the tiles.
+                .opacity(isShrinking ? 1 : 0)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
             }
-            .offset(shift)
+    }
+}
+
+/// A box of `size` centered in the view it clips. Without a size it clips
+/// nothing, leaving room for a card growing out of a button some way off.
+private struct ShrinkingBox: Shape {
+    let size: CGSize?
+
+    func path(in rect: CGRect) -> Path {
+        guard let size else {
+            return Path(rect.insetBy(dx: -10_000, dy: -10_000))
+        }
+        return Path(CGRect(
+            x: rect.midX - size.width / 2,
+            y: rect.midY - size.height / 2,
+            width: size.width,
+            height: size.height
+        ))
     }
 }

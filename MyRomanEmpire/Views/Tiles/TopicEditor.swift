@@ -36,7 +36,7 @@ struct TopicEditor: View {
     private static let pulseDelay: Duration = .seconds(5)
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.tileDensity) private var density
     /// Whether a new card has finished growing out of the Add Topic button.
     @State private var hasLanded = false
     /// Becomes true `pulseDelay` after the card lands, which beats the ring.
@@ -44,8 +44,6 @@ struct TopicEditor: View {
     /// Whether the emoji has been tapped since the card opened. If so, the
     /// pulse that hints at tapping it isn't needed.
     @State private var hasTappedEmoji = false
-
-    private var isCompact: Bool { verticalSizeClass == .compact }
 
     /// A new card shows its content once it lands, and hides it as it
     /// shrinks. An existing topic's card shows it right away, since the tile
@@ -74,10 +72,24 @@ struct TopicEditor: View {
             .task { await land() }
     }
 
+    /// The name a tile would show, to size the card by: the saved name for an
+    /// existing topic, so the card matches its tile while the name changes,
+    /// or a one-line name for a new topic, like most tiles around it.
+    private var sizingName: String {
+        draft.topic?.name ?? "Name"
+    }
+
     private var content: some View {
-        VStack(spacing: 8) {
-            emojiButton
-            nameField
+        ZStack {
+            // A hidden tile, so the card is as tall as the tile it replaces,
+            // or as the tiles around a new one. A card's own content is
+            // shorter, having no thought count.
+            TopicTile.label(emoji: draft.emoji, name: sizingName, count: 0, density: density)
+                .hidden()
+            VStack(spacing: 8) {
+                emojiButton
+                nameField
+            }
         }
         // Fades only the content, before the background is added, so the
         // background stays visible while it grows.
@@ -92,7 +104,7 @@ struct TopicEditor: View {
             onChooseEmoji()
         } label: {
             Text(draft.emoji)
-                .font(.system(size: TileStyle.emojiSize(isCompact: isCompact)))
+                .emojiFont(size: density.emojiSize)
                 .background { pulseRing }
                 .opacity(isChoosingEmoji ? 0 : 1)
         }
@@ -119,8 +131,8 @@ struct TopicEditor: View {
         return Circle()
             .fill(.tint.opacity(0.3))
             .frame(
-                width: TileStyle.emojiSize(isCompact: isCompact) * 1.4,
-                height: TileStyle.emojiSize(isCompact: isCompact) * 1.4
+                width: density.emojiSize * 1.4,
+                height: density.emojiSize * 1.4
             )
             .keyframeAnimator(initialValue: Pulse(), trigger: isPulseDue) { ring, pulse in
                 ring

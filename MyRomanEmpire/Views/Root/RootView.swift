@@ -114,10 +114,14 @@ struct RootView: View {
         .padding(.leading, room(on: .leading, in: insets))
         .padding(.trailing, room(on: .trailing, in: insets))
         .ignoresSafeArea(edges: .horizontal)
-        // Out to the screen's edges, over the margin on its side.
-        .overlay(alignment: sideBarAlignment) {
+        // Out to the screen's edges, over the margin on its side. The bar
+        // is aligned in a frame of its own that reaches both edges. Aligned
+        // in the overlay instead, it stopped short of the right edge by the
+        // margin there, though not the left.
+        .overlay {
             if barEdge != .bottom {
                 pageBar
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: sideBarAlignment)
                     .ignoresSafeArea()
             }
         }
