@@ -9,7 +9,7 @@ import SwiftUI
 struct PageTitle: View {
     let text: LocalizedStringKey
 
-    @AppStorage(TitleFont.storageKey) private var titleFont = TitleFont.cinzel
+    @Environment(\.titleFont) private var titleFont
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     init(_ text: LocalizedStringKey) {
@@ -37,21 +37,10 @@ struct PageTitle: View {
 
 #Preview("Forum") {
     PageTitle("My Roman Empire")
-        .defaultAppStorage(.titleFontPreview(.forum))
+        .environment(\.titleFont, .forum)
 }
 
 #Preview("Lexend") {
     PageTitle("My Roman Empire")
-        .defaultAppStorage(.titleFontPreview(.lexend))
-}
-
-private extension UserDefaults {
-    /// A throwaway store with `titleFont` chosen, for previews.
-    static func titleFontPreview(_ titleFont: TitleFont) -> UserDefaults {
-        // Force unwrap is fine in previews: a suite name other than the
-        // app's own always gives a store.
-        let defaults = UserDefaults(suiteName: "PageTitlePreview.\(titleFont.rawValue)")!
-        defaults.set(titleFont.rawValue, forKey: TitleFont.storageKey)
-        return defaults
-    }
+        .environment(\.titleFont, .lexend)
 }

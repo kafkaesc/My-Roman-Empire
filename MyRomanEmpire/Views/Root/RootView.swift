@@ -23,6 +23,9 @@ import UIKit
 struct RootView: View {
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    /// The font chosen in Settings, which every page reads from the
+    /// environment.
+    @AppStorage(TitleFont.storageKey) private var titleFont = TitleFont.standard
     @State private var pagePosition = ScrollPosition(id: AppPage.home)
     /// The page in view, or mostly in view mid-swipe. The bar highlights it.
     @State private var visiblePage = AppPage.home
@@ -86,6 +89,8 @@ struct RootView: View {
         // The keyboard covers the bar instead of pushing it up. The home
         // page lifts its open card above the keyboard itself.
         .ignoresSafeArea(.keyboard)
+        // Outside `textFont(.body)`, which reads it too.
+        .environment(\.titleFont, titleFont)
         .onInterfaceOrientationChange { orientation in
             interfaceOrientation = orientation
         }

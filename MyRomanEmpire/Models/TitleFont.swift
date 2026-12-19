@@ -21,6 +21,8 @@ enum TitleFont: String, CaseIterable, Identifiable {
 
     /// The `UserDefaults` key the choice is saved under.
     static let storageKey = "titleFont"
+    /// The font until someone chooses another: Cinzel, the logo's font.
+    static let standard = TitleFont.cinzel
 
     var id: Self { self }
 
@@ -88,20 +90,23 @@ enum TitleFont: String, CaseIterable, Identifiable {
     var isUsedForText: Bool { self == .lexend }
 
     /// The font for text in `style`, at that style's size and scaling with
-    /// it, or nil when the system font is used for text.
-    func textFont(_ style: Font.TextStyle, weight: Font.Weight? = nil) -> Font? {
+    /// it, or nil when the system font is used for text. The system font
+    /// turns heavier with Bold Text by itself, and `isBoldTextOn` does the
+    /// same for Lexend.
+    func textFont(_ style: Font.TextStyle, weight: Font.Weight? = nil, isBoldTextOn: Bool = false) -> Font? {
         guard isUsedForText else { return nil }
         _ = Self.isEveryFontRegistered
-        let name = Self.lexendName(for: weight ?? style.weight)
+        let name = Self.lexendName(for: weight ?? style.weight, isBoldTextOn: isBoldTextOn)
         return .custom(name, size: style.size, relativeTo: style)
     }
 
-    /// The bundled Lexend weight nearest `weight`.
-    static func lexendName(for weight: Font.Weight) -> String {
+    /// The bundled Lexend weight nearest `weight`, or with Bold Text on, the
+    /// next one heavier, up to Bold.
+    static func lexendName(for weight: Font.Weight, isBoldTextOn: Bool = false) -> String {
         switch weight {
-        case .medium, .semibold: "Lexend-SemiBold"
         case .bold, .heavy, .black: "Lexend-Bold"
-        default: "Lexend-Regular"
+        case .medium, .semibold: isBoldTextOn ? "Lexend-Bold" : "Lexend-SemiBold"
+        default: isBoldTextOn ? "Lexend-SemiBold" : "Lexend-Regular"
         }
     }
 
@@ -133,6 +138,13 @@ enum TitleFont: String, CaseIterable, Identifiable {
         }
         return isEveryFontRegistered
     }
+}
+
+extension EnvironmentValues {
+    /// The title font chosen in Settings. `RootView` reads the saved choice
+    /// and sets it here for every view below it. Only the Font screen, which
+    /// changes it, reads it from storage itself.
+    @Entry var titleFont = TitleFont.standard
 }
 
 private extension Font.TextStyle {

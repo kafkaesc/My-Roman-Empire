@@ -30,6 +30,18 @@ struct TitleFontTests {
         #expect(UIFont(name: name, size: 17) != nil, "\(name) isn't available")
     }
 
+    @Test(
+        "Bold Text sets Lexend a weight heavier, as it does the system font",
+        arguments: [
+            (Font.Weight.regular, "Lexend-SemiBold"),
+            (Font.Weight.semibold, "Lexend-Bold"),
+            (Font.Weight.bold, "Lexend-Bold"),
+        ]
+    )
+    func boldTextIsHeavier(weight: Font.Weight, expectedName: String) {
+        #expect(TitleFont.lexendName(for: weight, isBoldTextOn: true) == expectedName)
+    }
+
     @Test("Only Lexend is used for text beyond the titles")
     func onlyLexendIsUsedForText() {
         #expect(TitleFont.allCases.filter(\.isUsedForText) == [.lexend])

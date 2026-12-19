@@ -161,7 +161,7 @@ struct TopicEditor: View {
 
     /// Wraps to two lines like the name on a tile. A field that wraps types a
     /// new line on Return instead of submitting, so Return is handled in
-    /// `handleNameChange(_:)`.
+    /// `handleNameChange(from:to:)`.
     private var nameField: some View {
         TextField("Name", text: $draft.name, axis: .vertical)
             .textFont(.headline)
@@ -173,8 +173,8 @@ struct TopicEditor: View {
             .padding(.horizontal, 10)
             .background(.fill.secondary, in: .rect)
             .focused(isNameFocused)
-            .onChange(of: draft.name) { _, newValue in
-                handleNameChange(newValue)
+            .onChange(of: draft.name) { oldName, newName in
+                handleNameChange(from: oldName, to: newName)
             }
     }
 
@@ -218,17 +218,21 @@ struct TopicEditor: View {
         isPulseDue = true
     }
 
-    /// Treats Return as save, and keeps the name within the length limit.
-    private func handleNameChange(_ newValue: String) {
-        if newValue.contains(where: \.isNewline) {
-            draft.name = newValue.filter { !$0.isNewline }
+    /// Saves on Return, or hides the keyboard if there's nothing to save, and
+    /// otherwise keeps the name on one line and within the length limit. See
+    /// `TopicDraft.nameEdit(from:to:)`.
+    private func handleNameChange(from oldName: String, to newName: String) {
+        switch TopicDraft.nameEdit(from: oldName, to: newName) {
+        case .returnKey:
+            draft.name = oldName
             if draft.canSave {
                 onSave()
             } else {
                 isNameFocused.wrappedValue = false
             }
-        } else if newValue.count > TopicDraft.nameLimit {
-            draft.name = String(newValue.prefix(TopicDraft.nameLimit))
+        case .text(let name):
+            // Only when it changed, so typing sets the name once, not twice.
+            if name != newName { draft.name = name }
         }
     }
 }

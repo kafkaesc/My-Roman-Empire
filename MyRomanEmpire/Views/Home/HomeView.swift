@@ -137,11 +137,20 @@ struct HomeView: View {
 
                     if topics.isEmpty && !isCardOpen {
                         Spacer()
-                        ContentUnavailableView(
-                            "Nothing on your mind?",
-                            systemImage: "building.columns",
-                            description: Text("Add something you think about all the time.")
-                        )
+                        // Its text is set here, in the same styles it uses
+                        // itself, since its own fonts ignore the Lexend
+                        // setting.
+                        ContentUnavailableView {
+                            Label {
+                                Text("Nothing on your mind?")
+                                    .textFont(.title2, weight: .bold)
+                            } icon: {
+                                Image(systemName: "building.columns")
+                            }
+                        } description: {
+                            Text("Add something you think about all the time.")
+                                .textFont(.subheadline)
+                        }
                         // Fades in even after a discarded card shrinks back
                         // into the Add Topic button, which closes the card
                         // with nothing animated.
@@ -231,7 +240,7 @@ struct HomeView: View {
             Button("Delete", role: .destructive) { delete(topic) }
             Button("Cancel", role: .cancel) {}
         } message: { topic in
-            Text("“\(topic.name)” and all \(topic.thoughtCount) logged thoughts will be permanently deleted.")
+            deletionMessage(for: topic)
         }
     }
 
@@ -527,6 +536,19 @@ struct HomeView: View {
                 }
                 departingTopic = nil
             }
+        }
+    }
+
+    /// The delete alert's message, which counts the logged thoughts that go
+    /// with the topic, if there are any.
+    private func deletionMessage(for topic: Topic) -> Text {
+        switch topic.thoughtCount {
+        case 0:
+            Text("“\(topic.name)” will be permanently deleted.")
+        case 1:
+            Text("“\(topic.name)” and its 1 logged thought will be permanently deleted.")
+        default:
+            Text("“\(topic.name)” and all \(topic.thoughtCount) logged thoughts will be permanently deleted.")
         }
     }
 }

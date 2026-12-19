@@ -9,7 +9,8 @@ import SwiftUI
 /// choice shows its title in that font, and choosing one changes the titles
 /// right away.
 struct FontSettingsPage: View {
-    @AppStorage(TitleFont.storageKey) private var titleFont = TitleFont.cinzel
+    /// From storage, unlike in other views, since this is where it changes.
+    @AppStorage(TitleFont.storageKey) private var titleFont = TitleFont.standard
 
     var body: some View {
         List(TitleFont.allCases) { option in

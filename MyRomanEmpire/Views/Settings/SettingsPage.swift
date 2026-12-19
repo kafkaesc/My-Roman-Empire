@@ -16,7 +16,7 @@ struct SettingsPage: View {
     /// when it runs down a side.
     let bottomBarDepth: CGFloat
 
-    @AppStorage(TitleFont.storageKey) private var titleFont = TitleFont.cinzel
+    @Environment(\.titleFont) private var titleFont
     @State private var path: [SettingsScreen] = []
 
     var body: some View {
