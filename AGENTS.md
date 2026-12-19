@@ -30,3 +30,8 @@ Correct behavior comes before this order. Modifiers that change size, position o
 ## Version control
 
 Never `git commit` or `git push`. Staging and version control are the user's responsibility.
+
+## Ways of Working
+
+- After making a change to the file, scan its comments and if they are outdated after the change suggest and update
+- When renaming a file that is imported elsewhere, double check the import order in those files
