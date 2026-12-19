@@ -13,7 +13,7 @@ struct MyRomanEmpireApp: App {
 
     var body: some Scene {
         WindowGroup {
-            HomeView()
+            RootView()
                 .environment(location)
         }
         .modelContainer(for: [Topic.self, ThoughtEvent.self])

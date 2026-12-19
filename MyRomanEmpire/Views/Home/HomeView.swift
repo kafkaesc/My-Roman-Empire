@@ -11,6 +11,9 @@ import SwiftUI
 /// Topics are added, edited and deleted here too, in a card that opens in
 /// place of a tile.
 struct HomeView: View {
+    /// Set while a card is open or in edit mode, so the pages stay put.
+    @Binding var isNavigationLocked: Bool
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
@@ -59,8 +62,8 @@ struct HomeView: View {
     /// keeping its spot, and the topic is deleted once it's gone.
     @State private var departingTopic: Topic?
 
-    /// Space kept between the open card and the keyboard.
-    private static let keyboardGap: CGFloat = 16
+    /// Space kept between the open card and the keyboard or page bar.
+    private static let cardGap: CGFloat = 16
     /// The tiles' and buttons' container, so frames in it stay put when the
     /// screen scrolls.
     private static let contentSpace = NamedCoordinateSpace.named("HomeView.content")
@@ -118,10 +121,7 @@ struct HomeView: View {
         GeometryReader { proxy in
             ScrollView {
                 VStack(spacing: 0) {
-                    Text("My Roman Empire")
-                        .font(.system(.largeTitle, design: .serif, weight: .bold))
-                        .padding(.top, isCompact ? 8 : 24)
-                        .padding(.bottom, isCompact ? 4 : 16)
+                    PageTitle("My Roman Empire")
 
                     if topics.isEmpty && !isCardOpen {
                         Spacer()
@@ -144,7 +144,7 @@ struct HomeView: View {
                 .frame(maxWidth: .infinity, minHeight: proxy.size.height)
                 .coordinateSpace(Self.contentSpace)
                 // Measured inside the keyboard lift's offset, like the card,
-                // so the lift cancels out of `keyboardLift(in:)`.
+                // so the lift cancels out of `cardLift(in:)`.
                 .onGeometryChange(for: CGFloat.self) { geometry in
                     geometry.frame(in: .global).minY
                 } action: { top in
@@ -162,8 +162,9 @@ struct HomeView: View {
                 // card, and dims or brightens the other tiles together.
                 .animation(Motion.morph, value: isCardOpen)
                 // After the animation, so the lift moves only with the
-                // keyboard's animation.
-                .offset(y: -keyboardLift(in: proxy))
+                // keyboard's animation, or with a card closing.
+                .offset(y: -cardLift(in: proxy))
+                .animation(Motion.morph, value: isCardOpen)
             }
             .scrollBounceBehavior(.basedOnSize)
             .ignoresSafeArea(.keyboard)
@@ -205,6 +206,9 @@ struct HomeView: View {
         .onChange(of: isCardOpen) { _, isOpen in
             if !isOpen { isChoosingEmoji = false }
         }
+        .onChange(of: isCardOpen || isEditing, initial: true) { _, isLocked in
+            isNavigationLocked = isLocked
+        }
         .onChange(of: scenePhase) { _, phase in
             // Keep an open card, and the edit mode it's part of, so
             // switching apps briefly doesn't lose what was typed.
@@ -231,8 +235,9 @@ struct HomeView: View {
             columns: tileColumns,
             spacing: isCompact ? 12 : 24,
             // The other tiles move to where they'll be without the card
-            // while it shrinks, in the same motion.
-            lastTileDeparture: isShrinkingCard ? 1 : 0
+            // while it shrinks, in the same motion. In the grid, the button
+            // comes back to the card's own spot, so nothing moves.
+            lastTileDeparture: isShrinkingCard && !isBottomButtonInGrid ? 1 : 0
         ) {
             ForEach(topics) { topic in
                 if draft?.topic == topic {
@@ -258,6 +263,8 @@ struct HomeView: View {
             }
             if draft?.isNew == true {
                 editor(departureDistance: departureDistance)
+            } else if isBottomButtonInGrid {
+                movableBottomButton
             }
         }
         .padding(.top, isCompact ? 8 : 16)
@@ -276,28 +283,59 @@ struct HomeView: View {
         !isEditing && draft?.isNew == true
     }
 
-    /// Done in edit mode, or Add Topic while there's room for another topic.
-    /// The padding is on a container that stays, so a button's transition
-    /// covers only the button. A transition covers the whole view it's on,
-    /// padding included.
+    /// In landscape with three topics, the bottom button sits in the
+    /// grid's empty fourth spot instead of a row of its own, which there
+    /// isn't the height for. With fewer topics it stays centered below them,
+    /// and with four there's no Add Topic button.
+    ///
+    /// The spot is always filled, by a placeholder if need be, so the third
+    /// tile doesn't move to the middle of its row and back.
+    private var isBottomButtonInGrid: Bool {
+        isCompact && topics.count == Topic.maxCount - 1
+    }
+
+    /// The bottom button below the tiles, unless it's in the grid. The
+    /// padding is on a container that stays, so a button's transition covers
+    /// only the button. A transition covers the whole view it's on, padding
+    /// included.
     private var bottomButton: some View {
         VStack {
-            if isEditing {
-                Button("Done") {
-                    draft = nil
-                    isEditing = false
-                }
-                .buttonStyle(.prominent)
-            } else if isAddTopicButtonShown {
-                addTopicButton
-            } else if isAddTopicButtonSpaceKept {
-                AddTopicButton.placeholder
+            if !isBottomButtonInGrid {
+                movableBottomButton
             }
         }
         .padding(.bottom, bottomButtonPadding)
     }
 
+    /// The bottom button, in the grid or below it. Moving between the two
+    /// takes it out of one and puts it in the other, so the two are matched
+    /// to slide it across with the tiles instead.
+    private var movableBottomButton: some View {
+        bottomButtonContent
+            .matchedGeometryEffect(id: AnyHashable("bottomButton"), in: morphNamespace)
+            // A transition that changes nothing, but unlike none, keeps the
+            // old copy for the new one to start from.
+            .transition(.opacity.animation(.linear(duration: 0)))
+    }
+
+    /// Done in edit mode, or Add Topic while there's room for another topic.
+    @ViewBuilder
+    private var bottomButtonContent: some View {
+        if isEditing {
+            Button("Done") {
+                draft = nil
+                isEditing = false
+            }
+            .buttonStyle(.prominent)
+        } else if isAddTopicButtonShown {
+            addTopicButton
+        } else if isAddTopicButtonSpaceKept || isBottomButtonInGrid {
+            AddTopicButton.placeholder
+        }
+    }
+
     private var bottomButtonPadding: CGFloat {
+        guard !isBottomButtonInGrid else { return 0 }
         guard isEditing || isAddTopicButtonShown || isAddTopicButtonSpaceKept else { return 0 }
         return isCompact ? 8 : 24
     }
@@ -356,15 +394,20 @@ struct HomeView: View {
         .transition(cardTransition)
     }
 
-    /// How far to lift the tiles so the open card sits `keyboardGap` above
-    /// the keyboard. Zero when the keyboard is hidden or the card already
-    /// clears it, and while the emoji picker is open, since its keyboard is
-    /// for searching. The tiles fit on screen without scrolling, so they
-    /// start at the top of the scroll view.
-    private func keyboardLift(in proxy: GeometryProxy) -> CGFloat {
-        guard let keyboardTop, !isChoosingEmoji else { return 0 }
+    /// How far to lift the tiles so the open card sits `cardGap` above the
+    /// keyboard, or above the bottom of the page, where the page bar starts,
+    /// whichever is higher. Zero when the card already clears both, and once
+    /// it starts to close. While the emoji picker is open, the keyboard is
+    /// for searching, so only the page's bottom counts. The tiles start at
+    /// the top of the scroll view.
+    private func cardLift(in proxy: GeometryProxy) -> CGFloat {
+        guard isCardOpen, !isShrinkingCard, departingTopic == nil else { return 0 }
+        var limit = proxy.frame(in: .global).maxY
+        if let keyboardTop, !isChoosingEmoji {
+            limit = min(limit, keyboardTop)
+        }
         let cardBottomOnScreen = proxy.frame(in: .global).minY + (cardBottom - tilesTop)
-        return max(0, cardBottomOnScreen + Self.keyboardGap - keyboardTop)
+        return max(0, cardBottomOnScreen + Self.cardGap - limit)
     }
 
     /// Tapping outside an existing topic's card throws away its changes.
@@ -501,13 +544,13 @@ private struct FadeInOnAppear: ViewModifier {
 }
 
 #Preview("With topics") {
-    HomeView()
+    HomeView(isNavigationLocked: .constant(false))
         .environment(LocationProvider())
         .modelContainer(.preview(withSampleData: true))
 }
 
 #Preview("Empty") {
-    HomeView()
+    HomeView(isNavigationLocked: .constant(false))
         .environment(LocationProvider())
         .modelContainer(.preview(withSampleData: false))
 }
