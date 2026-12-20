@@ -18,18 +18,28 @@ struct AboutPage: View {
         return "\(version) (\(build))"
     }()
 
+    // The paragraphs are localized keys, not plain strings, since only a
+    // key turns their Markdown into a link.
+
+    private static let whatThePhraseMeans: LocalizedStringKey = """
+        People say "That is my Roman Empire" to describe something they find themselves thinking about often. \
+        The phrase was inspired by \
+        [the 2023 viral trend](https://knowyourmeme.com/memes/how-often-do-you-think-about-the-roman-empire) \
+        of women asking their partners how often they think about The Roman Empire.
+        """
+
+    private static let whatTheAppDoes: LocalizedStringKey = """
+        This app helps you track your Roman Empire topics to discover how often you truly do think about them. \
+        Every time you tap a topic, the app records the date, time, and location of your thought. \
+        Soon we will introduce charts and analysis about when you think about different topics.
+        """
+
     var body: some View {
         List {
             header
                 .listRowSeparator(.hidden)
-            // One row, so the paragraphs sit a paragraph's space apart
-            // rather than a row's.
-            VStack(alignment: .leading, spacing: 12) {
-                Text("People say \"That is my Roman Empire\" to describe something they find themselves thinking about often. The phrase was inspired by [the 2023 viral trend](https://knowyourmeme.com/memes/how-often-do-you-think-about-the-roman-empire) of women asking their partners how often they think about The Roman Empire.")
-                Text("This app helps you track your Roman Empire topics to discover how often you truly do think about them. Every time you tap a topic, the app records the date, time, and location of your thought. Soon we will introduce charts and analysis about when you think about different topics.")
-            }
-            .padding(.vertical, 6)
-            .listRowSeparator(.hidden)
+            introduction
+                .listRowSeparator(.hidden)
             Section {
                 ForEach(TitleFont.allCases) { option in
                     VStack(alignment: .leading, spacing: 2) {
@@ -54,7 +64,8 @@ struct AboutPage: View {
 
     private var header: some View {
         VStack(spacing: 12) {
-            emblem
+            Emblem(size: 96)
+                .accessibilityHidden(true)
             Text("My Roman Empire")
                 .font(titleFont.font)
                 .lineLimit(1)
@@ -71,25 +82,14 @@ struct AboutPage: View {
         .padding(.vertical, 16)
     }
 
-    /// The MRE logo in its gold-ringed dark circle, as on the page bar.
-    private var emblem: some View {
-        // A template, so it takes the gold. It's all one color.
-        Image(.mreLogo)
-            .renderingMode(.template)
-            .resizable()
-            .scaledToFit()
-            .foregroundStyle(.brandGold)
-            .padding(9)
-            .frame(width: 96, height: 96)
-            .background(.brandDark, in: .circle)
-            .overlay {
-                Circle()
-                    .strokeBorder(.brandGold, lineWidth: 3)
-            }
-            .accessibilityHidden(true)
+    private var introduction: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(Self.whatThePhraseMeans)
+            Text(Self.whatTheAppDoes)
+        }
+        .padding(.vertical, 6)
     }
 
-    /// Who built the app, with a row of links to their profiles.
     private var builtBy: some View {
         VStack(spacing: 16) {
             Text("Built by Jared Hettinger")
@@ -107,8 +107,8 @@ struct AboutPage: View {
     private func profileLink(_ profile: Profile) -> some View {
         if let url = URL(string: profile.address) {
             Link(destination: url) {
-                // The logos are templates in the asset catalog, so they take
-                // the text color, white in dark mode.
+                // The logos are templates in the asset catalog, so
+                // they take the text color, white in dark mode.
                 Image(profile.logo)
                     .resizable()
                     .scaledToFit()
@@ -117,8 +117,8 @@ struct AboutPage: View {
                     .frame(width: 44, height: 44)
                     .contentShape(.rect)
             }
-            // Plain, so each link in the row takes only its own taps, not
-            // taps anywhere in the row, and isn't tinted like a borderless one.
+            // Plain, so each link in the row takes only its own taps, not taps
+            // anywhere in the row, and isn't tinted like a borderless one.
             .buttonStyle(.plain)
             .accessibilityLabel(profile.name)
         }

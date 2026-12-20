@@ -26,7 +26,6 @@ struct PageBar: View {
     private static let emblemSize: CGFloat = 76
     /// How far the emblem rises out of the bar toward the page.
     private static let emblemRise: CGFloat = 28
-    private static let ringWidth: CGFloat = 3
     /// Unselected icons. White at 40% over the bar's dark brown is 3.8:1,
     /// past the 3:1 WCAG asks of icons that identify controls, while staying
     /// well short of the selected gold's 6.8:1, so the two read apart.
@@ -102,25 +101,12 @@ struct PageBar: View {
         .accessibilityAddTraits(selection == page ? .isSelected : [])
     }
 
-    /// The MRE logo in a dark circle with a gold ring. The ring stays gold on
-    /// every page, while the logo is gold only on the home page.
+    /// The emblem, with its logo gold only on the home page.
     private var emblem: some View {
         Button {
             select(.home)
         } label: {
-            // A template, so it takes the icon color. It's all one gold.
-            Image(.mreLogo)
-                .renderingMode(.template)
-                .resizable()
-                .scaledToFit()
-                .foregroundStyle(iconColor(for: .home))
-                .padding(7)
-                .frame(width: Self.emblemSize, height: Self.emblemSize)
-                .background(.brandDark, in: .circle)
-                .overlay {
-                    Circle()
-                        .strokeBorder(.brandGold, lineWidth: Self.ringWidth)
-                }
+            Emblem(size: Self.emblemSize, logoColor: iconColor(for: .home))
                 .contentShape(.circle)
         }
         .buttonStyle(EmblemButtonStyle())
