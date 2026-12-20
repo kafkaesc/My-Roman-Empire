@@ -193,8 +193,11 @@ struct RootView: View {
     }
 }
 
+// Debug only, like the sample data it uses.
+#if DEBUG
 #Preview {
     RootView()
         .environment(LocationProvider())
         .modelContainer(.preview(withSampleData: true))
 }
+#endif

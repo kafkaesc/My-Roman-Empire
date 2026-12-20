@@ -444,6 +444,8 @@ struct HomeView: View {
     }
 }
 
+// Debug only, like the sample data they use.
+#if DEBUG
 #Preview("With topics") {
     HomeView(isNavigationLocked: .constant(false))
         .environment(LocationProvider())
@@ -455,3 +457,4 @@ struct HomeView: View {
         .environment(LocationProvider())
         .modelContainer(.preview(withSampleData: false))
 }
+#endif
