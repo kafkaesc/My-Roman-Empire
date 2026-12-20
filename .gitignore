@@ -15,6 +15,9 @@ DerivedData/
 *.dSYM
 *.dSYM.zip
 
+# xcode-build-server: machine-specific paths, from `xcode-build-server config`
+buildServer.json
+
 # Swift Package Manager
 .build/
 .swiftpm/
