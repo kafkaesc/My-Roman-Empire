@@ -90,7 +90,9 @@ enum TitleFont: String, CaseIterable, Identifiable {
     /// Lexend at `style`'s size, scaling with it, or `nil` when text is in the
     /// system font. `isBoldTextOn` sets Lexend a weight heavier, as Bold Text
     /// does the system font by itself.
-    func textFont(_ style: Font.TextStyle, weight: Font.Weight? = nil, isBoldTextOn: Bool = false) -> Font? {
+    func textFont(_ style: Font.TextStyle, weight: Font.Weight? = nil, isBoldTextOn: Bool = false)
+        -> Font?
+    {
         guard isUsedForText else { return nil }
         _ = Self.isEveryFontRegistered
         let name = Self.lexendName(for: weight ?? style.weight, isBoldTextOn: isBoldTextOn)
@@ -109,7 +111,9 @@ enum TitleFont: String, CaseIterable, Identifiable {
 
     // MARK: - Registering
 
-    private static let fileNames = ["Cinzel-Bold", "Forum-Regular", "Lexend-Bold", "Lexend-Regular", "Lexend-SemiBold"]
+    private static let fileNames = [
+        "Cinzel-Bold", "Forum-Regular", "Lexend-Bold", "Lexend-Regular", "Lexend-SemiBold",
+    ]
 
     /// Whether the bundled fonts registered with iOS. They register on first
     /// use, so previews and tests have them as well as the app.
@@ -125,7 +129,9 @@ enum TitleFont: String, CaseIterable, Identifiable {
             }
             var error: Unmanaged<CFError>?
             if !CTFontManagerRegisterFontsForURL(url as CFURL, .process, &error) {
-                let reason = error.map { ($0.takeRetainedValue() as Error).localizedDescription } ?? "no reason given"
+                let reason =
+                    error.map { ($0.takeRetainedValue() as Error).localizedDescription }
+                    ?? "no reason given"
                 Logger.resources.error("Couldn't register the \(fileName) font: \(reason)")
                 isEveryFontRegistered = false
             }

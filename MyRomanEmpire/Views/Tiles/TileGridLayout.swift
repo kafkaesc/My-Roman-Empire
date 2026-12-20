@@ -44,7 +44,9 @@ struct TileGridLayout: Layout {
         let metrics = Metrics(sizes: sizes, columns: columns, spacing: spacing)
         var neededHeight = metrics.height
         if departure > 0 {
-            let heightWithoutLast = Metrics(sizes: sizes.dropLast(), columns: columns, spacing: spacing).height
+            let heightWithoutLast = Metrics(
+                sizes: sizes.dropLast(), columns: columns, spacing: spacing
+            ).height
             neededHeight += (heightWithoutLast - metrics.height) * departure
         }
         // Fill any height offered (like a Spacer) but never less than needed.
@@ -52,7 +54,9 @@ struct TileGridLayout: Layout {
         return CGSize(width: metrics.width, height: height)
     }
 
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    func placeSubviews(
+        in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+    ) {
         let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
         let spots = spots(for: sizes, in: bounds)
         guard departure > 0, let last = subviews.last, let lastSpot = spots.last else {
@@ -97,14 +101,16 @@ struct TileGridLayout: Layout {
         var y = bounds.minY + gap
         for (row, indices) in metrics.rows.enumerated() {
             let rowHeight = metrics.rowHeights[row]
-            let rowWidth = metrics.cellWidth * CGFloat(indices.count) + spacing * CGFloat(indices.count - 1)
+            let rowWidth =
+                metrics.cellWidth * CGFloat(indices.count) + spacing * CGFloat(indices.count - 1)
             var x = bounds.midX - rowWidth / 2 + metrics.cellWidth / 2
             for index in indices {
                 // Offer the full row height so tiles in a row match.
-                spots.append(Spot(
-                    center: CGPoint(x: x, y: y + rowHeight / 2),
-                    size: CGSize(width: metrics.sizes[index].width, height: rowHeight)
-                ))
+                spots.append(
+                    Spot(
+                        center: CGPoint(x: x, y: y + rowHeight / 2),
+                        size: CGSize(width: metrics.sizes[index].width, height: rowHeight)
+                    ))
                 x += metrics.cellWidth + spacing
             }
             y += rowHeight + spacing + gap
@@ -160,7 +166,9 @@ struct TileGridLayout: Layout {
             self.rows = rows
             self.rowHeights = rowHeights
             self.cellWidth = cellWidth
-            width = widestRow == 0 ? 0 : cellWidth * CGFloat(widestRow) + spacing * CGFloat(widestRow - 1)
+            width =
+                widestRow == 0
+                ? 0 : cellWidth * CGFloat(widestRow) + spacing * CGFloat(widestRow - 1)
             height = rows.isEmpty ? 0 : rowHeights.reduce(0, +) + spacing * CGFloat(rows.count - 1)
         }
     }

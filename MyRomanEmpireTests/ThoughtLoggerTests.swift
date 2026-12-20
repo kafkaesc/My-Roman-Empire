@@ -7,6 +7,7 @@ import CoreLocation
 import Foundation
 import SwiftData
 import Testing
+
 @testable import MyRomanEmpire
 
 /// `ThoughtLogger` and the models are main-actor isolated, like the rest of
@@ -56,7 +57,7 @@ struct ThoughtLoggerTests {
         let closer = fix(secondsFromThought: 2, latitude: 42.0)
         locations.refined = closer
 
-        try await logger.refineLocation(of: event)
+        await logger.refineLocation(of: event)
 
         #expect(event.latitude == 42.0)
         #expect(event.locationTimestamp == closer.timestamp)
@@ -69,7 +70,7 @@ struct ThoughtLoggerTests {
         let event = try logger.logThought(about: makeTopic(), at: thoughtTime)
         locations.refined = fix(secondsFromThought: 60, latitude: 42.0)
 
-        try await logger.refineLocation(of: event)
+        await logger.refineLocation(of: event)
 
         #expect(event.latitude == 41.9)
     }
@@ -80,7 +81,7 @@ struct ThoughtLoggerTests {
         let event = try logger.logThought(about: makeTopic(), at: thoughtTime)
         locations.refined = fix(secondsFromThought: 5, latitude: 42.0)
 
-        try await logger.refineLocation(of: event)
+        await logger.refineLocation(of: event)
 
         #expect(event.latitude == 42.0)
     }

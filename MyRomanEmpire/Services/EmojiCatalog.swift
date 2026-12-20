@@ -42,7 +42,9 @@ struct EmojiCatalog {
         guard !queryWords.isEmpty else { return [] }
         return entries.enumerated()
             .compactMap { index, entry in
-                entry.rank(for: phrase, words: queryWords).map { (rank: $0, index: index, character: entry.emoji.character) }
+                entry.rank(for: phrase, words: queryWords).map {
+                    (rank: $0, index: index, character: entry.emoji.character)
+                }
             }
             .sorted { ($0.rank, $0.index) < ($1.rank, $1.index) }
             .map(\.character)
@@ -51,7 +53,8 @@ struct EmojiCatalog {
     /// `count` different emoji picked at random from the faces, animals, food,
     /// activities and objects, leaving out `excluded`.
     func randomSuggestions(count: Int, excluding excluded: Set<String>) -> [String] {
-        let pool = entries
+        let pool =
+            entries
             .map(\.emoji)
             .filter { $0.category != nil && !excluded.contains($0.character) }
             .map(\.character)
@@ -100,14 +103,18 @@ struct EmojiCatalog {
         /// one with it in the middle, since that's usually what the emoji is:
         /// "heart" finds "red heart" before "smiling face with heart-eyes".
         func rank(for phrase: String, words queryWords: [String]) -> Int? {
-            guard queryWords.allSatisfy({ word in words.contains { $0.hasPrefix(word) } }) else { return nil }
+            guard queryWords.allSatisfy({ word in words.contains { $0.hasPrefix(word) } }) else {
+                return nil
+            }
             if name == phrase { return 0 }
             if nameWords.starts(with: queryWords) { return 1 }
             let isInName = queryWords.allSatisfy(nameWords.contains)
             if isInName && nameWords.last == queryWords.last { return 2 }
             if isInName { return 3 }
             if keywords.contains(phrase) { return 4 }
-            if queryWords.allSatisfy({ word in nameWords.contains { $0.hasPrefix(word) } }) { return 5 }
+            if queryWords.allSatisfy({ word in nameWords.contains { $0.hasPrefix(word) } }) {
+                return 5
+            }
             return 6
         }
     }
@@ -134,6 +141,7 @@ private extension Character {
     /// added.
     var isEmoji: Bool {
         guard let first = unicodeScalars.first else { return false }
-        return first.properties.isEmojiPresentation || (first.properties.isEmoji && unicodeScalars.count > 1)
+        return first.properties.isEmojiPresentation
+            || (first.properties.isEmoji && unicodeScalars.count > 1)
     }
 }

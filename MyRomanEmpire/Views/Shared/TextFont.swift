@@ -27,7 +27,8 @@ private struct TextFont: ViewModifier {
     }
 
     private var font: Font {
-        titleFont.textFont(style, weight: weight, isBoldTextOn: legibilityWeight == .bold) ?? systemFont
+        titleFont.textFont(style, weight: weight, isBoldTextOn: legibilityWeight == .bold)
+            ?? systemFont
     }
 
     func body(content: Content) -> some View {

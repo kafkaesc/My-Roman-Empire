@@ -1,4 +1,3 @@
-#!/usr/bin/env swift
 //
 //  GenerateEmojiData.swift
 //  MyRomanEmpire
@@ -29,10 +28,13 @@ let cldrVersion = "49.0.0"
 
 // The force unwraps below are on fixed addresses and code points. A typo in
 // one should stop the script right there.
-let emojiListURL = URL(string: "https://www.unicode.org/Public/\(emojiVersion)/emoji/emoji-test.txt")!
+let emojiListURL = URL(
+    string: "https://www.unicode.org/Public/\(emojiVersion)/emoji/emoji-test.txt")!
 let cldrBaseURL = "https://raw.githubusercontent.com/unicode-org/cldr-json/\(cldrVersion)/cldr-json"
-let keywordsURL = URL(string: "\(cldrBaseURL)/cldr-annotations-full/annotations/en/annotations.json")!
-let derivedKeywordsURL = URL(string: "\(cldrBaseURL)/cldr-annotations-derived-full/annotationsDerived/en/annotations.json")!
+let keywordsURL = URL(
+    string: "\(cldrBaseURL)/cldr-annotations-full/annotations/en/annotations.json")!
+let derivedKeywordsURL = URL(
+    string: "\(cldrBaseURL)/cldr-annotations-derived-full/annotationsDerived/en/annotations.json")!
 let licenseURL = URL(string: "https://www.unicode.org/license.txt")!
 
 let resources = URL(fileURLWithPath: #filePath)
@@ -57,7 +59,8 @@ func download(_ url: URL) throws -> Data {
 /// selectors, the way CLDR writes them.
 func keywords(from data: Data, section: String) throws -> [String: [String]] {
     let root = try JSONSerialization.jsonObject(with: data) as? [String: Any]
-    let annotations = (root?[section] as? [String: Any])?["annotations"] as? [String: [String: [String]]]
+    let annotations =
+        (root?[section] as? [String: Any])?["annotations"] as? [String: [String: [String]]]
     guard let annotations else { throw GeneratorError.unexpectedFormat(section) }
     return annotations.compactMapValues { $0["default"] }
 }
@@ -85,7 +88,9 @@ let variationSelector = Unicode.Scalar(0xFE0F)!
 
 let emojiList = String(decoding: try download(emojiListURL), as: UTF8.self)
 let cldrKeywords = try keywords(from: try download(keywordsURL), section: "annotations")
-    .merging(try keywords(from: try download(derivedKeywordsURL), section: "annotationsDerived")) { main, _ in main }
+    .merging(try keywords(from: try download(derivedKeywordsURL), section: "annotationsDerived")) {
+        main, _ in main
+    }
 
 var emoji: [Emoji] = []
 var group = ""
@@ -103,18 +108,20 @@ for line in emojiList.split(separator: "\n") {
         var character = String.UnicodeScalarView()
         character.append(contentsOf: scalars)
         let comment = line.split(separator: "#", maxSplits: 1)[1]
-        let name = comment.split(separator: " ", maxSplits: 2)[2].trimmingCharacters(in: .whitespaces)
+        let name = comment.split(separator: " ", maxSplits: 2)[2].trimmingCharacters(
+            in: .whitespaces)
         var cldrKey = String.UnicodeScalarView()
         cldrKey.append(contentsOf: scalars.filter { $0 != variationSelector })
         guard let keywords = cldrKeywords[String(cldrKey)] else {
             throw GeneratorError.missingKeywords(name)
         }
-        emoji.append(Emoji(
-            character: String(character),
-            name: name,
-            keywords: keywords,
-            category: category(group: group, subgroup: subgroup)
-        ))
+        emoji.append(
+            Emoji(
+                character: String(character),
+                name: name,
+                keywords: keywords,
+                category: category(group: group, subgroup: subgroup)
+            ))
     }
 }
 

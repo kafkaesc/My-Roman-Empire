@@ -70,7 +70,9 @@ struct TopicTile: View {
     }
 
     private var content: some View {
-        Self.label(emoji: topic.emoji, name: topic.name, count: topic.thoughtCount, density: density)
+        Self.label(
+            emoji: topic.emoji, name: topic.name, count: topic.thoughtCount, density: density
+        )
         // An AnyHashable, like the card's ID, so the two match.
         .tileFrame(morphID: AnyHashable(topic.persistentModelID), in: namespace)
         .contentShape(.rect)
@@ -90,9 +92,13 @@ struct TopicTile: View {
 
     private var editButtons: some View {
         TileButtonBar {
-            TileIconButton("Delete \(topic.name)", systemImage: "xmark.circle.fill", color: .red, action: onDelete)
+            TileIconButton(
+                "Delete \(topic.name)", systemImage: "xmark.circle.fill", color: .red,
+                action: onDelete)
         } trailing: {
-            TileIconButton("Edit \(topic.name)", systemImage: "pencil.circle.fill", color: .accentColor, action: onEdit)
+            TileIconButton(
+                "Edit \(topic.name)", systemImage: "pencil.circle.fill", color: .accentColor,
+                action: onEdit)
         }
     }
 

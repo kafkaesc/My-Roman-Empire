@@ -4,10 +4,9 @@
 //
 
 import Foundation
-import SwiftData
 
 /// The unsaved name and emoji of a topic while its card is open, either a new
-/// topic or one being edited. Nothing changes until `save(in:)`.
+/// topic or one being edited. Nothing changes until `TopicStore` saves it.
 struct TopicDraft {
     /// The most characters a name can have.
     static let nameLimit = 16
@@ -53,28 +52,10 @@ struct TopicDraft {
     /// submitting. An edit that only adds a line break is Return. Other line
     /// breaks, as in pasted text, become spaces, so a paste never saves.
     static func nameEdit(from oldName: String, to newName: String) -> NameEdit {
-        let isReturnKey = newName.contains(where: \.isNewline) && newName.filter { !$0.isNewline } == oldName
+        let isReturnKey =
+            newName.contains(where: \.isNewline) && newName.filter { !$0.isNewline } == oldName
         if isReturnKey { return .returnKey }
         let oneLine = newName.split(whereSeparator: \.isNewline).joined(separator: " ")
         return .text(String(oneLine.prefix(nameLimit)))
-    }
-
-    // MARK: - Saving
-
-    /// Updates the topic being edited, or adds a new topic after the others
-    /// unless the limit has been reached. Does nothing if it can't be saved.
-    func save(in context: ModelContext) throws {
-        guard canSave else { return }
-        if let topic {
-            topic.name = trimmedName
-            topic.emoji = emoji
-        } else {
-            guard try context.fetchCount(FetchDescriptor<Topic>()) < Topic.maxCount else { return }
-            var last = FetchDescriptor<Topic>(sortBy: [SortDescriptor(\.sortOrder, order: .reverse)])
-            last.fetchLimit = 1
-            let nextOrder = (try context.fetch(last).first?.sortOrder ?? -1) + 1
-            context.insert(Topic(name: trimmedName, emoji: emoji, sortOrder: nextOrder))
-        }
-        try context.save()
     }
 }

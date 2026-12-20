@@ -122,7 +122,9 @@ final class LocationProvider: LocationSource {
                 waiters.removeValue(forKey: id)
                 waiter.continuation.resume(returning: location)
             }
-        } else if update.authorizationDenied || update.authorizationDeniedGlobally || update.authorizationRestricted {
+        } else if update.authorizationDenied || update.authorizationDeniedGlobally
+            || update.authorizationRestricted
+        {
             settleAllWaiters()
         }
     }
@@ -144,7 +146,9 @@ final class LocationProvider: LocationSource {
     private func isUsable(_ fix: CLLocation, for date: Date) -> Bool {
         guard manager.accuracyAuthorization == .fullAccuracy else { return false }
         // A negative accuracy means Core Location considers the fix invalid.
-        guard fix.horizontalAccuracy >= 0, fix.horizontalAccuracy <= Self.maxUncertainty else { return false }
+        guard fix.horizontalAccuracy >= 0, fix.horizontalAccuracy <= Self.maxUncertainty else {
+            return false
+        }
         // While stationary, the latest fix is still where the device is,
         // no matter how old.
         if isStationary, fix === latestLocation { return true }

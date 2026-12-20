@@ -182,7 +182,8 @@ struct TopicEditor: View {
     private var buttons: some View {
         TileButtonBar {
             if draft.isNew {
-                TileIconButton("Cancel", systemImage: "xmark.circle.fill", color: .gray, action: onDiscard)
+                TileIconButton(
+                    "Cancel", systemImage: "xmark.circle.fill", color: .gray, action: onDiscard)
             } else {
                 TileIconButton(
                     "Delete \(draft.topic?.name ?? "topic")",
@@ -192,9 +193,11 @@ struct TopicEditor: View {
                 )
             }
         } trailing: {
-            TileIconButton("Save", systemImage: "checkmark.circle.fill", color: .accentColor, action: onSave)
-                .opacity(draft.canSave ? 1 : 0.4)
-                .disabled(!draft.canSave)
+            TileIconButton(
+                "Save", systemImage: "checkmark.circle.fill", color: .accentColor, action: onSave
+            )
+            .opacity(draft.canSave ? 1 : 0.4)
+            .disabled(!draft.canSave)
         }
     }
 

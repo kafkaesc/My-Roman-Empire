@@ -6,6 +6,7 @@
 import SwiftUI
 import Testing
 import UIKit
+
 @testable import MyRomanEmpire
 
 /// `TitleFont` is main-actor isolated, like the rest of the app.
@@ -17,11 +18,15 @@ struct TitleFontTests {
             // Asking for the font registers the bundled fonts.
             _ = titleFont.font
 
-            #expect(UIFont(name: titleFont.postScriptName, size: 34) != nil, "\(titleFont.name) isn't available")
+            #expect(
+                UIFont(name: titleFont.postScriptName, size: 34) != nil,
+                "\(titleFont.name) isn't available")
         }
     }
 
-    @Test("Every Lexend weight for text is bundled and registers", arguments: [Font.Weight.regular, .semibold, .bold])
+    @Test(
+        "Every Lexend weight for text is bundled and registers",
+        arguments: [Font.Weight.regular, .semibold, .bold])
     func everyTextWeightIsAvailable(weight: Font.Weight) {
         // Asking for a text font registers the bundled fonts.
         _ = TitleFont.lexend.textFont(.body, weight: weight)

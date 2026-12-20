@@ -32,7 +32,9 @@ struct ShrinkIntoButton: ViewModifier, Animatable {
     func body(content: Content) -> some View {
         content
             .environment(\.isTileBackgroundHidden, isShrinking)
-            .clipShape(ShrinkingBox(size: isShrinking ? CGSize(width: boxWidth, height: boxHeight) : nil))
+            .clipShape(
+                ShrinkingBox(size: isShrinking ? CGSize(width: boxWidth, height: boxHeight) : nil)
+            )
             .overlay {
                 ZStack {
                     Rectangle()
@@ -59,12 +61,15 @@ extension View {
     /// The tiles' layout moves the card to the button's spot in the same
     /// animation, so the box keeps its place among the tiles as they close up,
     /// loosen, and drop with the keyboard.
-    func shrinkingIntoAddTopicButton(_ isShrinking: Bool, from cardSize: CGSize, to buttonSize: CGSize) -> some View {
-        modifier(ShrinkIntoButton(
-            progress: isShrinking ? 1 : 0,
-            cardSize: cardSize,
-            buttonSize: buttonSize
-        ))
+    func shrinkingIntoAddTopicButton(
+        _ isShrinking: Bool, from cardSize: CGSize, to buttonSize: CGSize
+    ) -> some View {
+        modifier(
+            ShrinkIntoButton(
+                progress: isShrinking ? 1 : 0,
+                cardSize: cardSize,
+                buttonSize: buttonSize
+            ))
     }
 }
 
@@ -77,11 +82,12 @@ private struct ShrinkingBox: Shape {
         guard let size else {
             return Path(rect.insetBy(dx: -10_000, dy: -10_000))
         }
-        return Path(CGRect(
-            x: rect.midX - size.width / 2,
-            y: rect.midY - size.height / 2,
-            width: size.width,
-            height: size.height
-        ))
+        return Path(
+            CGRect(
+                x: rect.midX - size.width / 2,
+                y: rect.midY - size.height / 2,
+                width: size.width,
+                height: size.height
+            ))
     }
 }
