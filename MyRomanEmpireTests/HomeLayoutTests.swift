@@ -5,6 +5,7 @@
 
 import Foundation
 import Testing
+
 @testable import MyRomanEmpire
 
 /// `HomeLayout` is main-actor isolated, like the rest of the app.
@@ -80,7 +81,9 @@ struct HomeLayoutTests {
         #expect(layout(topics: 2, card: .new).bottomButton == .placeholder)
         #expect(layout(topics: 2, card: .new, isCardShrinking: true).bottomButton == .placeholder)
         #expect(layout(topics: lastSlot, card: .new).bottomButton == nil)
-        #expect(layout(topics: lastSlot, card: .new, isCardShrinking: true).bottomButton == .placeholder)
+        #expect(
+            layout(topics: lastSlot, card: .new, isCardShrinking: true).bottomButton == .placeholder
+        )
         #expect(layout(topics: 2, card: .existing).bottomButton == nil)
     }
 
@@ -93,7 +96,8 @@ struct HomeLayoutTests {
         let inGrid = layout(topics: lastSlot, isCompact: true)
         #expect(inGrid.isBottomButtonInGrid)
         #expect(inGrid.bottomButton == .addTopic)
-        #expect(layout(topics: lastSlot, isCompact: true, card: .existing).bottomButton == .placeholder)
+        #expect(
+            layout(topics: lastSlot, isCompact: true, card: .existing).bottomButton == .placeholder)
         #expect(layout(topics: lastSlot, isCompact: true, card: .new).bottomButton == .placeholder)
     }
 
@@ -111,6 +115,8 @@ struct HomeLayoutTests {
     func lastTileDeparture() {
         #expect(layout(topics: 2, card: .new).lastTileDeparture == 0)
         #expect(layout(topics: 2, card: .new, isCardShrinking: true).lastTileDeparture == 1)
-        #expect(layout(topics: lastSlot, isCompact: true, card: .new, isCardShrinking: true).lastTileDeparture == 0)
+        #expect(
+            layout(topics: lastSlot, isCompact: true, card: .new, isCardShrinking: true)
+                .lastTileDeparture == 0)
     }
 }

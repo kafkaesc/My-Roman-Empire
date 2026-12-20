@@ -27,7 +27,8 @@ extension ModelContainer {
             let topic = Topic(name: name, emoji: emoji, sortOrder: index)
             container.mainContext.insert(topic)
             for hoursAgo in 0..<count {
-                let event = ThoughtEvent(timestamp: .now.addingTimeInterval(Double(-hoursAgo) * 3600))
+                let event = ThoughtEvent(
+                    timestamp: .now.addingTimeInterval(Double(-hoursAgo) * 3600))
                 container.mainContext.insert(event)
                 topic.events.append(event)
             }

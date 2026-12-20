@@ -21,7 +21,8 @@ struct EmojiPicker: View {
     private static let optionSize: CGFloat = 44
     private static let optionSpacing: CGFloat = 4
     private static let rowSpacing: CGFloat = 12
-    private static let optionsWidth = optionSize * CGFloat(columns) + optionSpacing * CGFloat(columns - 1)
+    private static let optionsWidth =
+        optionSize * CGFloat(columns) + optionSpacing * CGFloat(columns - 1)
     /// The height of the two suggested rows. Search results scroll in the
     /// same space, so the panel keeps its size while typing.
     private static let optionsHeight = optionSize * 2 + rowSpacing
@@ -141,7 +142,9 @@ struct EmojiPicker: View {
         } else {
             ScrollView {
                 LazyVGrid(
-                    columns: Array(repeating: GridItem(.fixed(Self.optionSize), spacing: Self.optionSpacing), count: Self.columns),
+                    columns: Array(
+                        repeating: GridItem(.fixed(Self.optionSize), spacing: Self.optionSpacing),
+                        count: Self.columns),
                     spacing: Self.optionSpacing
                 ) {
                     ForEach(matches, id: \.self, content: optionButton)
@@ -158,7 +161,9 @@ struct EmojiPicker: View {
             Text(option)
                 .font(.system(size: 32))
                 .frame(width: Self.optionSize, height: Self.optionSize)
-                .background(Rectangle().fill(option == selection ? Color.accentColor.opacity(0.25) : .clear))
+                .background(
+                    Rectangle().fill(option == selection ? Color.accentColor.opacity(0.25) : .clear)
+                )
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(option == selection ? .isSelected : [])

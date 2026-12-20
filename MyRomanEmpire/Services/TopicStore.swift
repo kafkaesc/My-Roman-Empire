@@ -22,9 +22,12 @@ struct TopicStore {
                 topic.name = draft.trimmedName
                 topic.emoji = draft.emoji
             } else {
-                guard try context.fetchCount(FetchDescriptor<Topic>()) < Topic.maxCount else { return }
+                guard try context.fetchCount(FetchDescriptor<Topic>()) < Topic.maxCount else {
+                    return
+                }
                 let sortOrder = try nextSortOrder()
-                context.insert(Topic(name: draft.trimmedName, emoji: draft.emoji, sortOrder: sortOrder))
+                context.insert(
+                    Topic(name: draft.trimmedName, emoji: draft.emoji, sortOrder: sortOrder))
             }
             try context.saveOrRollBack()
         } catch {

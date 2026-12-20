@@ -28,7 +28,9 @@ private struct InterfaceOrientationReader: UIViewRepresentable {
         override func didMoveToWindow() {
             super.didMoveToWindow()
             isUserInteractionEnabled = false
-            observation = window?.windowScene?.observe(\.effectiveGeometry, options: [.initial, .new]) { [weak self] scene, _ in
+            observation = window?.windowScene?.observe(
+                \.effectiveGeometry, options: [.initial, .new]
+            ) { [weak self] scene, _ in
                 // In a main-actor task, since this handler isn't on the main
                 // actor, and its first report comes while SwiftUI is still
                 // placing this view, when it can't take state changes.
@@ -43,7 +45,9 @@ private struct InterfaceOrientationReader: UIViewRepresentable {
 extension View {
     /// Calls `action` with the window's interface orientation when the view
     /// appears and whenever the interface turns.
-    func onInterfaceOrientationChange(perform action: @escaping (UIInterfaceOrientation) -> Void) -> some View {
+    func onInterfaceOrientationChange(perform action: @escaping (UIInterfaceOrientation) -> Void)
+        -> some View
+    {
         background(InterfaceOrientationReader(onChange: action))
     }
 }

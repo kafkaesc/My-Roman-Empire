@@ -52,7 +52,8 @@ struct TopicDraft {
     /// submitting. An edit that only adds a line break is Return. Other line
     /// breaks, as in pasted text, become spaces, so a paste never saves.
     static func nameEdit(from oldName: String, to newName: String) -> NameEdit {
-        let isReturnKey = newName.contains(where: \.isNewline) && newName.filter { !$0.isNewline } == oldName
+        let isReturnKey =
+            newName.contains(where: \.isNewline) && newName.filter { !$0.isNewline } == oldName
         if isReturnKey { return .returnKey }
         let oneLine = newName.split(whereSeparator: \.isNewline).joined(separator: " ")
         return .text(String(oneLine.prefix(nameLimit)))

@@ -28,7 +28,9 @@ enum SaveFailure {
     var message: Text {
         switch self {
         case .topic:
-            Text("Your device may be out of storage. Your changes are still in the card, so you can try again.")
+            Text(
+                "Your device may be out of storage. Your changes are still in the card, so you can try again."
+            )
         case .deletion(let topicName):
             Text("Your device may be out of storage. “\(topicName)” wasn't deleted.")
         case .thought(let topicName):

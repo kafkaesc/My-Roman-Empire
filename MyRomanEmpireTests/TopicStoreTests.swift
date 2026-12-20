@@ -6,6 +6,7 @@
 import Foundation
 import SwiftData
 import Testing
+
 @testable import MyRomanEmpire
 
 /// `TopicStore` and the models are main-actor isolated, like the rest of the app.
@@ -27,7 +28,8 @@ struct TopicStoreTests {
 
         try store.save(draft)
 
-        let topics = try context.fetch(FetchDescriptor<Topic>(sortBy: [SortDescriptor(\.sortOrder)]))
+        let topics = try context.fetch(
+            FetchDescriptor<Topic>(sortBy: [SortDescriptor(\.sortOrder)]))
         let added = try #require(topics.last)
         #expect(topics.count == 3)
         #expect(added.name == "The Roman Empire")

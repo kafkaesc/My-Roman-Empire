@@ -5,6 +5,7 @@
 
 import Foundation
 import Testing
+
 @testable import MyRomanEmpire
 
 /// `EmojiCatalog` is main-actor isolated, like the rest of the app.
@@ -14,13 +15,21 @@ struct EmojiCatalogTests {
     /// bundled data.
     private let catalog = EmojiCatalog([
         Emoji(character: "🐾", name: "paw prints", keywords: ["dog", "feet", "paw"], category: nil),
-        Emoji(character: "😍", name: "smiling face with heart-eyes", keywords: ["eye", "face", "love", "smile"], category: .face),
+        Emoji(
+            character: "😍", name: "smiling face with heart-eyes",
+            keywords: ["eye", "face", "love", "smile"], category: .face),
         Emoji(character: "❤️", name: "red heart", keywords: ["heart", "love"], category: nil),
-        Emoji(character: "🐶", name: "dog face", keywords: ["dog", "pet", "puppy"], category: .animal),
+        Emoji(
+            character: "🐶", name: "dog face", keywords: ["dog", "pet", "puppy"], category: .animal),
         Emoji(character: "🐕", name: "dog", keywords: ["pet"], category: .animal),
-        Emoji(character: "🌭", name: "hot dog", keywords: ["frankfurter", "sausage"], category: .food),
-        Emoji(character: "☕", name: "hot beverage", keywords: ["café", "coffee", "drink"], category: .food),
-        Emoji(character: "👕", name: "t-shirt", keywords: ["clothing", "shirt", "tshirt"], category: .object),
+        Emoji(
+            character: "🌭", name: "hot dog", keywords: ["frankfurter", "sausage"], category: .food),
+        Emoji(
+            character: "☕", name: "hot beverage", keywords: ["café", "coffee", "drink"],
+            category: .food),
+        Emoji(
+            character: "👕", name: "t-shirt", keywords: ["clothing", "shirt", "tshirt"],
+            category: .object),
         Emoji(character: "🇮🇹", name: "flag: Italy", keywords: ["flag"], category: nil),
         Emoji(character: "🥕", name: "carrot", keywords: ["vegetable"], category: nil),
         Emoji(character: "🚗", name: "automobile", keywords: ["car"], category: nil),
@@ -101,7 +110,8 @@ struct EmojiCatalogTests {
 
     // MARK: - Random suggestions
 
-    @Test("Random suggestions are different, from the suggested kinds, and leave out excluded emoji")
+    @Test(
+        "Random suggestions are different, from the suggested kinds, and leave out excluded emoji")
     func randomSuggestions() {
         let suggestions = catalog.randomSuggestions(count: 4, excluding: ["🐕"])
         let pool: Set = ["😍", "🐶", "🌭", "☕", "👕"]
@@ -131,7 +141,10 @@ struct EmojiCatalogTests {
     func bundledListHasNoSkinTones() {
         let skinTones = Set((0x1F3FB...0x1F3FF).compactMap(Unicode.Scalar.init))
 
-        #expect(!EmojiCatalog.bundled.allEmoji.contains { $0.character.unicodeScalars.contains(where: skinTones.contains) })
+        #expect(
+            !EmojiCatalog.bundled.allEmoji.contains {
+                $0.character.unicodeScalars.contains(where: skinTones.contains)
+            })
     }
 
     @Test("The bundled list finds pizza")

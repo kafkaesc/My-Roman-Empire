@@ -35,7 +35,9 @@ struct DeleteTopicAlert: ViewModifier {
         case 1:
             Text("“\(topic.name)” and its 1 logged thought will be permanently deleted.")
         default:
-            Text("“\(topic.name)” and all \(topic.thoughtCount) logged thoughts will be permanently deleted.")
+            Text(
+                "“\(topic.name)” and all \(topic.thoughtCount) logged thoughts will be permanently deleted."
+            )
         }
     }
 }
@@ -43,7 +45,9 @@ struct DeleteTopicAlert: ViewModifier {
 extension View {
     /// Asks whether to delete `topic` while it's set, and calls `onDelete`
     /// with it if the answer is yes. Either answer sets it back to `nil`.
-    func deleteTopicAlert(for topic: Binding<Topic?>, onDelete: @escaping (Topic) -> Void) -> some View {
+    func deleteTopicAlert(for topic: Binding<Topic?>, onDelete: @escaping (Topic) -> Void)
+        -> some View
+    {
         modifier(DeleteTopicAlert(topic: topic, onDelete: onDelete))
     }
 }

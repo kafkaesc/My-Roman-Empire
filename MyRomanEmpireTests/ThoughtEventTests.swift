@@ -6,6 +6,7 @@
 import CoreLocation
 import Foundation
 import Testing
+
 @testable import MyRomanEmpire
 
 /// `ThoughtEvent` is main-actor isolated, like the rest of the app.
@@ -16,14 +17,15 @@ struct ThoughtEventTests {
     @Test(
         "Records the UTC offset and time zone at the moment of the thought",
         arguments: [
-            ("2026-12-16T03:30:00Z", "America/Chicago", -21_600), // CST, UTC-6
-            ("2026-07-16T03:30:00Z", "America/Chicago", -18_000), // CDT, UTC-5
-            ("2026-12-16T03:30:00Z", "Asia/Tokyo", 32_400), // UTC+9, no DST
-            ("2026-12-16T03:30:00Z", "Asia/Kolkata", 19_800), // UTC+5:30
+            ("2026-12-16T03:30:00Z", "America/Chicago", -21_600),  // CST, UTC-6
+            ("2026-07-16T03:30:00Z", "America/Chicago", -18_000),  // CDT, UTC-5
+            ("2026-12-16T03:30:00Z", "Asia/Tokyo", 32_400),  // UTC+9, no DST
+            ("2026-12-16T03:30:00Z", "Asia/Kolkata", 19_800),  // UTC+5:30
             ("2026-12-16T03:30:00Z", "UTC", 0),
         ]
     )
-    func recordsOffsetAndIdentifier(instant: String, identifier: String, expectedOffset: Int) throws {
+    func recordsOffsetAndIdentifier(instant: String, identifier: String, expectedOffset: Int) throws
+    {
         let zone = try #require(TimeZone(identifier: identifier))
         let event = ThoughtEvent(timestamp: try date(instant), timeZone: zone)
 
@@ -43,11 +45,14 @@ struct ThoughtEventTests {
             ("Asia/Tokyo", 12, 30, 4),
         ]
     )
-    func localCalendarReadsLocalClock(identifier: String, hour: Int, minute: Int, weekday: Int) throws {
+    func localCalendarReadsLocalClock(identifier: String, hour: Int, minute: Int, weekday: Int)
+        throws
+    {
         let zone = try #require(TimeZone(identifier: identifier))
         let event = ThoughtEvent(timestamp: try date("2026-12-16T03:30:00Z"), timeZone: zone)
 
-        let parts = event.localCalendar.dateComponents([.hour, .minute, .weekday], from: event.timestamp)
+        let parts = event.localCalendar.dateComponents(
+            [.hour, .minute, .weekday], from: event.timestamp)
         #expect(parts.hour == hour)
         #expect(parts.minute == minute)
         #expect(parts.weekday == weekday)
@@ -74,8 +79,10 @@ struct ThoughtEventTests {
         #expect(before.utcOffsetSeconds == -21_600)
         #expect(after.utcOffsetSeconds == -18_000)
 
-        let beforeParts = before.localCalendar.dateComponents([.hour, .minute], from: before.timestamp)
-        let afterParts = after.localCalendar.dateComponents([.hour, .minute], from: after.timestamp)
+        let beforeParts = before.localCalendar.dateComponents(
+            [.hour, .minute], from: before.timestamp)
+        let afterParts = after.localCalendar.dateComponents(
+            [.hour, .minute], from: after.timestamp)
         #expect(beforeParts.hour == 1)
         #expect(beforeParts.minute == 59)
         #expect(afterParts.hour == 3)
@@ -97,7 +104,9 @@ struct ThoughtEventTests {
     func setLocationCopiesFix() throws {
         let tapTime = try date("2026-12-16T03:30:00Z")
         let event = ThoughtEvent(timestamp: tapTime)
-        let fix = location(latitude: 41.8902, longitude: 12.4922, accuracy: 25, timestamp: tapTime.addingTimeInterval(3))
+        let fix = location(
+            latitude: 41.8902, longitude: 12.4922, accuracy: 25,
+            timestamp: tapTime.addingTimeInterval(3))
 
         event.setLocation(fix)
 
@@ -111,13 +120,15 @@ struct ThoughtEventTests {
     @Test(
         "isImproved(by:) prefers a fix taken closer to the thought",
         arguments: [
-            (30.0, 5.0, true), // closer after the tap
-            (30.0, -5.0, true), // closer before the tap
-            (5.0, 30.0, false), // farther
-            (10.0, -10.0, false), // just as far
+            (30.0, 5.0, true),  // closer after the tap
+            (30.0, -5.0, true),  // closer before the tap
+            (5.0, 30.0, false),  // farther
+            (10.0, -10.0, false),  // just as far
         ]
     )
-    func isImprovedByCloserFix(savedSecondsAway: Double, candidateSecondsAway: Double, expected: Bool) throws {
+    func isImprovedByCloserFix(
+        savedSecondsAway: Double, candidateSecondsAway: Double, expected: Bool
+    ) throws {
         let tapTime = try date("2026-12-16T03:30:00Z")
         let event = ThoughtEvent(timestamp: tapTime)
         event.setLocation(location(timestamp: tapTime.addingTimeInterval(savedSecondsAway)))

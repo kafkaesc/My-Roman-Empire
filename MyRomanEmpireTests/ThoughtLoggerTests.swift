@@ -7,6 +7,7 @@ import CoreLocation
 import Foundation
 import SwiftData
 import Testing
+
 @testable import MyRomanEmpire
 
 /// `ThoughtLogger` and the models are main-actor isolated, like the rest of

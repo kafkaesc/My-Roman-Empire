@@ -50,9 +50,12 @@ struct AddTopicButton: View {
 
     /// Holds the button's space while it's away, showing nothing.
     static var placeholder: some View {
-        Button {} label: { label }
-            .buttonStyle(.prominent)
-            .hidden()
+        Button {
+        } label: {
+            label
+        }
+        .buttonStyle(.prominent)
+        .hidden()
     }
 
     private static var label: some View {
