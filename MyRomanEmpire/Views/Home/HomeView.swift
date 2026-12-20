@@ -3,7 +3,6 @@
 //  MyRomanEmpire
 //
 
-import OSLog
 import SwiftData
 import SwiftUI
 
@@ -60,6 +59,7 @@ struct HomeView: View {
     /// A topic being deleted. Its tile, or its open card, slides away while
     /// keeping its spot, and the topic is deleted once it's gone.
     @State private var departingTopic: Topic?
+    @State private var saveFailure: SaveFailure?
 
     /// The open card appears at full strength in the shape of what it grows
     /// out of, so the growth shows from the first frame. Fading it in would
@@ -203,6 +203,7 @@ struct HomeView: View {
             if phase == .background && !isCardOpen { isEditing = false }
         }
         .deleteTopicAlert(for: $topicPendingDeletion, onDelete: delete)
+        .saveFailureAlert(for: $saveFailure)
     }
 
     /// A deleted tile slides `departureDistance` to the right as it leaves.
@@ -385,16 +386,18 @@ struct HomeView: View {
         }
     }
 
+    /// Saves the card and closes it. If it can't be saved, the card stays
+    /// open, with its changes, and an alert says so.
     private func saveDraft() {
         guard let draft, draft.canSave else { return }
-        withAnimation {
-            do {
-                try draft.save(in: modelContext)
-            } catch {
-                Logger.persistence.error("Couldn't save a topic: \(error)")
+        do {
+            try withAnimation {
+                try TopicStore(context: modelContext).save(draft)
+                self.draft = nil
+                if draft.isNew { addButtonMorphID = UUID() }
             }
-            self.draft = nil
-            if draft.isNew { addButtonMorphID = UUID() }
+        } catch {
+            saveFailure = .topic
         }
     }
 
@@ -405,15 +408,9 @@ struct HomeView: View {
                 try logger.logThought(about: topic)
             }
             // While the app stays open, swap in a fix taken closer to the tap.
-            Task {
-                do {
-                    try await logger.refineLocation(of: event)
-                } catch {
-                    Logger.persistence.error("Couldn't save a thought's refined location: \(error)")
-                }
-            }
+            Task { await logger.refineLocation(of: event) }
         } catch {
-            Logger.persistence.error("Couldn't save a thought: \(error)")
+            saveFailure = .thought(topicName: topic.name)
         }
     }
 
@@ -423,20 +420,21 @@ struct HomeView: View {
     /// The tile keeps its spot while it slides, so nothing else moves until
     /// it's gone. Saving is inside the second animation too, since the tiles
     /// only learn the topic is gone when it's saved, and would snap into
-    /// place otherwise.
+    /// place otherwise. If it can't be deleted, it slides back and an alert
+    /// says so.
     private func delete(_ topic: Topic) {
         guard departingTopic == nil else { return }
         if draft?.topic == topic { isNameFocused = false }
+        let topicName = topic.name
         withAnimation(Motion.depart, completionCriteria: .logicallyComplete) {
             departingTopic = topic
         } completion: {
             withAnimation(Motion.reflow) {
-                if draft?.topic == topic { draft = nil }
-                modelContext.delete(topic)
                 do {
-                    try modelContext.save()
+                    try TopicStore(context: modelContext).delete(topic)
+                    if draft?.topic == topic { draft = nil }
                 } catch {
-                    Logger.persistence.error("Couldn't save after deleting a topic: \(error)")
+                    saveFailure = .deletion(topicName: topicName)
                 }
                 departingTopic = nil
             }
