@@ -11,6 +11,10 @@ struct FontSettingsPage: View {
     /// From storage, unlike in other views, since this is where it changes.
     @AppStorage(TitleFont.storageKey) private var titleFont = TitleFont.standard
 
+    /// A little under `.title`'s 28, so each choice reads as a row rather
+    /// than a page title. Cinzel's long title still shrinks to fit.
+    private static let titleSize: CGFloat = 26
+
     var body: some View {
         List(TitleFont.allCases) { option in
             row(for: option)
@@ -26,7 +30,7 @@ struct FontSettingsPage: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(option.title)
-                        .font(option.font(size: 26, relativeTo: .title))
+                        .font(option.font(size: Self.titleSize, relativeTo: .title))
                         .lineLimit(1)
                         // Shrinks rather than wraps, like the page titles.
                         .minimumScaleFactor(0.6)
@@ -45,10 +49,9 @@ struct FontSettingsPage: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel(option.title)
         .accessibilityValue("\(option.name): \(option.summary)")
-        .accessibilityAddTraits(option == titleFont ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAddTraits(option == titleFont ? .isSelected : [])
     }
 }
 

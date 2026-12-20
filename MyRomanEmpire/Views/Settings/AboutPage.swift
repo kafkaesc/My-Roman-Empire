@@ -11,12 +11,12 @@ struct AboutPage: View {
     @Environment(\.titleFont) private var titleFont
 
     /// The version people see, with the build after it, such as "1.0 (1)".
-    private static var version: String? {
+    private static let version: String? = {
         let info = Bundle.main.infoDictionary
         guard let version = info?["CFBundleShortVersionString"] as? String else { return nil }
         guard let build = info?["CFBundleVersion"] as? String else { return version }
         return "\(version) (\(build))"
-    }
+    }()
 
     var body: some View {
         List {
@@ -31,10 +31,10 @@ struct AboutPage: View {
             .padding(.vertical, 6)
             .listRowSeparator(.hidden)
             Section {
-                ForEach(TitleFont.allCases) { font in
+                ForEach(TitleFont.allCases) { option in
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(font.name)
-                        Text(font.credit)
+                        Text(option.name)
+                        Text(option.credit)
                             .textFont(.subheadline)
                             .foregroundStyle(.secondary)
                     }
@@ -107,9 +107,9 @@ struct AboutPage: View {
     private func profileLink(_ profile: Profile) -> some View {
         if let url = URL(string: profile.address) {
             Link(destination: url) {
-                // A template, so it takes the text color, white in dark mode.
+                // The logos are templates in the asset catalog, so they take
+                // the text color, white in dark mode.
                 Image(profile.logo)
-                    .renderingMode(.template)
                     .resizable()
                     .scaledToFit()
                     .foregroundStyle(.primary)

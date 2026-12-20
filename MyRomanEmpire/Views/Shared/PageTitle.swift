@@ -27,6 +27,8 @@ struct PageTitle: View {
             .minimumScaleFactor(0.6)
             .padding(.top, isCompact ? 8 : 16)
             .padding(.bottom, isCompact ? 4 : 8)
+            // Keeps a shrunken title off the screen's edges.
+            .padding(.horizontal, 16)
             .accessibilityAddTraits(.isHeader)
     }
 }
