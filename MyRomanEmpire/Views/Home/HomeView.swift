@@ -61,9 +61,6 @@ struct HomeView: View {
     /// keeping its spot, and the topic is deleted once it's gone.
     @State private var departingTopic: Topic?
 
-    /// Space kept between the open card and the keyboard or page bar.
-    private static let cardGap: CGFloat = 16
-
     /// The open card appears at full strength in the shape of what it grows
     /// out of, so the growth shows from the first frame. Fading it in would
     /// hide the card until it was nearly full size. It fades out quickly
@@ -140,7 +137,7 @@ struct HomeView: View {
                 }
                 .frame(maxWidth: .infinity, minHeight: proxy.size.height)
                 // Measured inside the keyboard lift's offset, like the card,
-                // so the lift cancels out of `cardLift(in:)`.
+                // so the lift cancels out of `cardBottomInTiles`.
                 .onGeometryChange(for: CGFloat.self) { geometry in
                     geometry.frame(in: .global).minY
                 } action: { top in
@@ -159,7 +156,7 @@ struct HomeView: View {
                 .animation(Motion.morph, value: isCardOpen)
                 // Moves with the keyboard's animation, and with this one as
                 // a card opens or closes.
-                .offset(y: -cardLift(in: proxy))
+                .offset(y: -cardLift(in: proxy).amount)
                 .animation(Motion.morph, value: isCardOpen)
             }
             .scrollBounceBehavior(.basedOnSize)
@@ -329,20 +326,18 @@ struct HomeView: View {
         .transition(cardTransition)
     }
 
-    /// How far to lift the tiles so the open card sits `cardGap` above the
-    /// keyboard, or above the bottom of the page, where the page bar starts,
-    /// whichever is higher. Zero when the card already clears both, and once
-    /// it starts to close. While the emoji picker is open, the keyboard is
-    /// for searching, so only the page's bottom counts. The tiles start at
-    /// the top of the scroll view.
-    private func cardLift(in proxy: GeometryProxy) -> CGFloat {
-        guard isCardOpen, !isShrinkingCard, departingTopic == nil else { return 0 }
-        var limit = proxy.frame(in: .global).maxY
-        if let keyboardTop, !isChoosingEmoji {
-            limit = min(limit, keyboardTop)
-        }
-        let cardBottomOnScreen = proxy.frame(in: .global).minY + (cardBottom - tilesTop)
-        return max(0, cardBottomOnScreen + Self.cardGap - limit)
+    private func cardLift(in proxy: GeometryProxy) -> CardLift {
+        let page = proxy.frame(in: .global)
+        return CardLift(
+            isCardOpen: isCardOpen,
+            isCardShrinking: isShrinkingCard,
+            isTopicDeparting: departingTopic != nil,
+            isChoosingEmoji: isChoosingEmoji,
+            pageTop: page.minY,
+            pageBottom: page.maxY,
+            keyboardTop: keyboardTop,
+            cardBottomInTiles: cardBottom - tilesTop
+        )
     }
 
     /// Tapping outside an existing topic's card throws away its changes.
