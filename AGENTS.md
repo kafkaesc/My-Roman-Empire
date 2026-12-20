@@ -25,8 +25,13 @@ Chain view modifiers from the inside out, in this order:
 8. **Lifecycle and data**: `onAppear`, `task`, `onChange`, `sensoryFeedback`
 9. **Presentation and navigation**: `sheet`, `alert`, `toolbar`, `navigationTitle`
 
-Correct behavior comes before this order. Modifiers that change size, position or drawing (`frame`, `padding`, `background`, `overlay`, `clipShape`, `offset`, `scaleEffect`) act on everything before them, so where they go changes the result. When a modifier has to break the order, add a comment saying why. For example, in `TopicRow`, `.gesture` comes before `.overlay` so the edit buttons sit above the tap gesture.
+Correct behavior comes before this order. Modifiers that change size, position or drawing (`frame`, `padding`, `background`, `overlay`, `clipShape`, `offset`, `scaleEffect`) act on everything before them, so where they go changes the result. When a modifier has to break the order, add a comment saying why. For example, in `TopicTile`, `.gesture` comes before `.overlay` so the edit buttons sit above the tap gesture.
 
 ## Version control
 
-Never git commit or git push. Staging and version control are the user's responsibility.
+Never `git commit` or `git push`. Staging and version control are the user's responsibility.
+
+## Ways of Working
+
+- After making a change to the file, scan its comments and if they are outdated after the change suggest and update
+- When renaming a file that is imported elsewhere, double check the import order in those files

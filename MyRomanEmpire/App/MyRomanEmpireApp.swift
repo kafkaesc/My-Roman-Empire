@@ -13,7 +13,7 @@ struct MyRomanEmpireApp: App {
 
     var body: some Scene {
         WindowGroup {
-            HomeView()
+            RootView()
                 .environment(location)
         }
         .modelContainer(for: [Topic.self, ThoughtEvent.self])
@@ -21,8 +21,7 @@ struct MyRomanEmpireApp: App {
             switch phase {
             case .active:
                 // Warm up location so a fix is ready by the first tap, but
-                // only if the user already granted permission. Otherwise
-                // the first tap asks.
+                // only with permission. Until then, the first tap asks.
                 if location.isAuthorized { location.start() }
             case .background:
                 location.stop()

@@ -54,6 +54,34 @@ struct TopicDraftTests {
         #expect(draft.canSave == expected)
     }
 
+    // MARK: - Editing the name
+
+    @Test(
+        "An edit that adds a line break and nothing else is the Return key",
+        arguments: [
+            ("Pizza", "Pizza\n"),
+            ("Pizza", "Piz\nza"),
+            ("", "\n"),
+        ]
+    )
+    func returnKeyEdit(oldName: String, newName: String) {
+        #expect(TopicDraft.nameEdit(from: oldName, to: newName) == .returnKey)
+    }
+
+    @Test(
+        "Other edits keep the name on one line and within the limit",
+        arguments: [
+            ("Pizz", "Pizza", "Pizza"),
+            ("", "Roman\nEmpire", "Roman Empire"),
+            ("", "Roman\n\nEmpire\n", "Roman Empire"),
+            ("", "A very long topic name here\n", "A very long topi"),
+            ("Sixteen letters!", "Sixteen letters!?", "Sixteen letters!"),
+        ]
+    )
+    func textEdit(oldName: String, newName: String, expectedName: String) {
+        #expect(TopicDraft.nameEdit(from: oldName, to: newName) == .text(expectedName))
+    }
+
     // MARK: - Saving
 
     @Test("Saving a new topic adds it after the others, with the name trimmed")
@@ -121,5 +149,16 @@ struct TopicDraftTests {
         try draft.save(in: context)
 
         #expect(try context.fetchCount(FetchDescriptor<Topic>()) == 0)
+    }
+
+    @Test("A saved name is kept within the limit, however it was set")
+    func saveKeepsNameWithinLimit() throws {
+        var draft = TopicDraft()
+        draft.name = "A very long topic name here"
+
+        try draft.save(in: context)
+
+        let topic = try #require(try context.fetch(FetchDescriptor<Topic>()).first)
+        #expect(topic.name == "A very long topi")
     }
 }

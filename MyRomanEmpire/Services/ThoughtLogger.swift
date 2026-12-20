@@ -8,10 +8,9 @@ import SwiftData
 
 /// Logs thoughts about topics, each with a location when one is available.
 ///
-/// A thought is saved right away with the best location available, so it
-/// has one even if the user leaves the app immediately. While the app stays
-/// open, `refineLocation(of:)` can swap in a fix taken closer to the moment
-/// of the thought.
+/// A thought is saved right away with the best location on hand, so it has
+/// one even if the user leaves the app at once. While the app stays open,
+/// `refineLocation(of:)` can swap in a fix taken closer to the thought.
 struct ThoughtLogger {
     let context: ModelContext
     let locations: any LocationSource

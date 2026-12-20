@@ -8,10 +8,9 @@ import UIKit
 
 /// A gesture that reports either a tap or a hold, and nothing for swipes.
 ///
-/// A tap is a single finger lifted before `holdDuration` without moving more
-/// than `allowableMovement` points. A hold is a finger kept still for
-/// `holdDuration` or longer. Moving further than that or adding a second
-/// finger fails the gesture.
+/// A tap is one finger lifted before `holdDuration` without moving more than
+/// `allowableMovement` points. A hold is a finger kept still for
+/// `holdDuration`. Moving farther or adding a second finger fails the gesture.
 struct TapOrHoldGesture: UIGestureRecognizerRepresentable {
     var holdDuration: TimeInterval = 0.5
     var allowableMovement: CGFloat = 10

@@ -5,8 +5,7 @@
 
 import SwiftUI
 
-/// Arranges topic tiles in rows of `columns`: left to right, then top to
-/// bottom. A short last row is centered.
+/// Arranges topic tiles in rows of `columns`, centering a short last row.
 ///
 /// Given more height than the tiles need, it shares the extra evenly above,
 /// between and below the rows, so the tiles spread out to fill the screen.
@@ -18,18 +17,26 @@ struct TileGridLayout: Layout {
     var columns: Int
     /// The smallest gap between tiles, across and down.
     var spacing: CGFloat
-    /// How far the last tile has left the grid, from 0 (not at all) to 1
-    /// (gone). The grid shrinks and the other tiles move toward where they'd
-    /// be without it, while the last tile keeps its place, for whatever is
-    /// taking it away to move it. Animating it slides everything along with
-    /// that.
+    /// How far the last tile has left the grid, from 0 to 1. The grid shrinks
+    /// and the other tiles move toward where they'd be without it, while the
+    /// last tile moves toward `lastTileLanding`, or stays put without one.
     var lastTileDeparture: Double = 0
+    /// Where a departing last tile goes: centered below the grid, like the
+    /// button it turns into. It keeps its size on the way, so what it turns
+    /// into can shrink around its center, and it moves in step with the
+    /// other tiles.
+    var lastTileLanding: Landing?
 
     private var departure: CGFloat { min(max(lastTileDeparture, 0), 1) }
 
-    var animatableData: Double {
-        get { lastTileDeparture }
-        set { lastTileDeparture = newValue }
+    /// The spacing animates too: a layout animating any value is placed anew
+    /// at every step, so a value left out here would jump at once.
+    var animatableData: AnimatablePair<Double, CGFloat> {
+        get { AnimatablePair(lastTileDeparture, spacing) }
+        set {
+            lastTileDeparture = newValue.first
+            spacing = newValue.second
+        }
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
@@ -48,7 +55,7 @@ struct TileGridLayout: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
         let spots = spots(for: sizes, in: bounds)
-        guard departure > 0, sizes.count > 1 else {
+        guard departure > 0, let last = subviews.last, let lastSpot = spots.last else {
             for (subview, spot) in zip(subviews, spots) {
                 spot.place(subview)
             }
@@ -58,10 +65,26 @@ struct TileGridLayout: Layout {
         for (subview, (spot, spotWithoutLast)) in zip(subviews, zip(spots, spotsWithoutLast)) {
             spot.moved(toward: spotWithoutLast, by: departure).place(subview)
         }
-        // Where it was, even past the grid's shrinking bottom edge.
-        if let last = subviews.last, let lastSpot = spots.last {
+        guard let lastTileLanding else {
+            // Where it was, even past the grid's shrinking bottom edge.
             lastSpot.place(last)
+            return
         }
+        let landingSpot = Spot(
+            center: CGPoint(
+                x: bounds.midX,
+                y: bounds.maxY + lastTileLanding.gap + lastTileLanding.height / 2
+            ),
+            size: lastSpot.size
+        )
+        lastSpot.moved(toward: landingSpot, by: departure).place(last)
+    }
+
+    /// A spot centered below the grid, for a departing last tile.
+    struct Landing: Equatable {
+        /// From the grid's bottom edge to the top of the spot.
+        var gap: CGFloat
+        var height: CGFloat
     }
 
     /// Where each tile goes, given the tiles' natural sizes.

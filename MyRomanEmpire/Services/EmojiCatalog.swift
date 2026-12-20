@@ -12,9 +12,9 @@ import OSLog
 /// The bundled list, `Emoji.json`, is built by `Scripts/GenerateEmojiData.swift`
 /// from Unicode's emoji list and the Unicode CLDR project's keywords.
 struct EmojiCatalog {
-    /// The bundled emoji, loaded the first time they're used. Empty if the
-    /// list can't be read, so the picker still offers its featured row and
-    /// typed emoji.
+    /// The bundled emoji, loaded on first use. If the list can't be read,
+    /// it's empty, and the picker still offers its featured row and typed
+    /// emoji.
     static let bundled = loadBundled()
 
     private let entries: [Entry]
@@ -94,12 +94,11 @@ struct EmojiCatalog {
         /// if it doesn't. `phrase` is the whole normalized query, and `words`
         /// its words.
         ///
-        /// Whole words come before partial ones, so "car" finds 🚗, whose
-        /// keyword is "car", before 🥕 carrot. Among whole words, names come
-        /// before keywords, and a name starting or ending with the query
-        /// comes before one with it in the middle, since that's usually what
-        /// the emoji is: "heart" finds "red heart" before "smiling face with
-        /// heart-eyes".
+        /// Whole words rank above partial ones, so "car" finds 🚗 (keyword
+        /// "car") before 🥕 carrot. Among whole words, names rank above
+        /// keywords, and a name that starts or ends with the query ranks above
+        /// one with it in the middle, since that's usually what the emoji is:
+        /// "heart" finds "red heart" before "smiling face with heart-eyes".
         func rank(for phrase: String, words queryWords: [String]) -> Int? {
             guard queryWords.allSatisfy({ word in words.contains { $0.hasPrefix(word) } }) else { return nil }
             if name == phrase { return 0 }
@@ -130,9 +129,9 @@ struct EmojiCatalog {
 }
 
 private extension Character {
-    /// Whether this is an emoji, such as 🍕, 🏛️ or 👍🏽, and not a digit or
-    /// symbol that only looks like one with an emoji style added, such as
-    /// "1" or "©".
+    /// Whether this is an emoji, such as 🍕, 🏛️ or 👍🏽. Digits and symbols
+    /// with emoji forms, such as "1" or "©", count only with the emoji style
+    /// added.
     var isEmoji: Bool {
         guard let first = unicodeScalars.first else { return false }
         return first.properties.isEmojiPresentation || (first.properties.isEmoji && unicodeScalars.count > 1)

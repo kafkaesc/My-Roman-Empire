@@ -14,13 +14,4 @@ enum TileStyle {
     /// The widest the middle content can be while leaving room for a button
     /// on each side.
     static let contentWidth = width - 2 * (buttonSize + buttonInset * 2)
-
-    /// Landscape iPhone is short, so tiles shrink to fit a 2 × 2 grid on screen.
-    static func emojiSize(isCompact: Bool) -> CGFloat {
-        isCompact ? 34 : 48
-    }
-
-    static func verticalPadding(isCompact: Bool) -> CGFloat {
-        isCompact ? 10 : 16
-    }
 }

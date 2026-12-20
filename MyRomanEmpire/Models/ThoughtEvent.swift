@@ -7,29 +7,25 @@ import CoreLocation
 import Foundation
 import SwiftData
 
-/// One tap on a topic: the moment the user thought about it, and where
-/// they were. Location fields are optional because permission may be denied
-/// or no usable fix may be available.
+/// One tap on a topic:
+/// - when the user thought about it
+/// - if a usable location was available, where they were
 @Model
 final class ThoughtEvent {
-    /// The absolute moment of the thought in UTC.
     var timestamp: Date
-    /// The device clock's offset from UTC, in seconds, when the thought was
-    /// logged, e.g., -21600 for UTC-6). This is the record of the clock time
-    /// the user saw, and it never changes even if time zone rules do.
+    /// The clock's offset from UTC when the thought was logged, in seconds,
+    /// such as -21600 for UTC-6. It keeps the clock time the user saw, even if
+    /// time zone rules change later.
     var utcOffsetSeconds: Int
-    /// The device's time zone when the thought was logged, as an IANA
-    /// identifier like "America/Chicago". Kept for labels and for grouping by
-    /// region. Use `utcOffsetSeconds` (via `localCalendar`) for clock times.
+    /// The time zone the thought was logged in, such as "America/Chicago".
     var timeZoneIdentifier: String
     var latitude: Double?
     var longitude: Double?
-    /// Radius of uncertainty, in meters, as reported by Core Location. At most
-    /// 500, since imprecise location are not as useful/interesting.
+    /// The fix's uncertainty radius, in meters. Never over 500, since rougher
+    /// fixes aren't recorded.
     var horizontalAccuracy: Double?
-    /// When the recorded location fix was taken, which can be up to
-    /// a couple of minutes before or after `timestamp` when
-    /// a cached fix was used.
+    /// When the fix was taken: within two minutes of `timestamp`, or earlier
+    /// if the device hadn't moved since.
     var locationTimestamp: Date?
     var topic: Topic?
 
@@ -40,15 +36,14 @@ final class ThoughtEvent {
         self.timeZoneIdentifier = timeZone.identifier
     }
 
-    /// The named time zone the thought was logged in, for labels and grouping.
-    /// Use `localCalendar` for clock times instead.
+    /// For labels and grouping by region. Read clock times with
+    /// `localCalendar` instead.
     var timeZone: TimeZone? {
         TimeZone(identifier: timeZoneIdentifier)
     }
 
-    /// A calendar fixed at the UTC offset the thought was logged at, for
-    /// reading the local clock values the user saw, such as the hour or
-    /// weekday of `timestamp`.
+    /// A calendar at the UTC offset the thought was logged at, for reading the
+    /// clock time the user saw, such as its hour or weekday.
     var localCalendar: Calendar {
         var calendar = Calendar.current
         if let offsetZone = TimeZone(secondsFromGMT: utcOffsetSeconds) {

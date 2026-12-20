@@ -7,10 +7,13 @@ import OSLog
 import SwiftData
 import SwiftUI
 
-/// The app's one screen: a tile for each topic, where a tap logs a thought.
+/// The Home page: a tile for each topic, where a tap logs a thought.
 /// Topics are added, edited and deleted here too, in a card that opens in
 /// place of a tile.
 struct HomeView: View {
+    /// Set while a card is open or in edit mode, so the pages stay put.
+    @Binding var isNavigationLocked: Bool
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
@@ -27,8 +30,9 @@ struct HomeView: View {
     @State private var draft: TopicDraft?
     @State private var isChoosingEmoji = false
     @FocusState private var isNameFocused: Bool
-    /// For morphing: the Add Topic button into a new card, a tile into its
-    /// card, and the card's emoji into the emoji picker.
+    /// For morphing the Add Topic button into a new card, a tile into its
+    /// card, and the card's emoji into the emoji picker, and for sliding the
+    /// bottom button between the grid and below it.
     @Namespace private var morphNamespace
     /// Shared by the Add Topic button's background and a new card's, so one
     /// grows into the other. Replaced when a new topic is saved, so the saved
@@ -45,22 +49,17 @@ struct HomeView: View {
     /// Whether a discarded new card is shrinking back into the Add Topic
     /// button. The card closes once it has.
     @State private var isShrinkingCard = false
-    /// Where the open card is laid out, in `contentSpace`.
-    @State private var cardFrame = CGRect.zero
-    /// Where the Add Topic button is laid out, in `contentSpace`, kept from
-    /// before the card opened, which is where it comes back. It's `nil` if
-    /// the screen has changed size since.
-    @State private var addButtonFrame: CGRect?
-    /// Where the card was laid out when it started shrinking, fixed for the
-    /// whole shrink. Measured as it goes, the card's frame would include its
-    /// own shrinking and chase it.
-    @State private var shrinkStart = CGRect.zero
-
-    /// Space kept between the open card and the keyboard.
-    private static let keyboardGap: CGFloat = 16
-    /// The tiles' and buttons' container, so frames in it stay put when the
-    /// screen scrolls.
-    private static let contentSpace = NamedCoordinateSpace.named("HomeView.content")
+    /// The open card's size.
+    @State private var cardSize = CGSize.zero
+    /// The Add Topic button's size, kept from before the card opened, for
+    /// the card to shrink back to. It's `nil` until the button is laid out.
+    @State private var addButtonSize: CGSize?
+    /// The card's size when it started shrinking, which its box shrinks
+    /// from.
+    @State private var shrinkStartSize = CGSize.zero
+    /// A topic being deleted. Its tile, or its open card, slides away while
+    /// keeping its spot, and the topic is deleted once it's gone.
+    @State private var departingTopic: Topic?
 
     /// The open card appears at full strength in the shape of what it grows
     /// out of, so the growth shows from the first frame. Fading it in would
@@ -86,17 +85,23 @@ struct HomeView: View {
         return .identity
     }
 
-    /// An iPhone in landscape has compact height, too short for a column of
-    /// tiles. It uses a 2 × 2 grid with smaller tiles and tighter spacing.
-    private var isCompact: Bool { verticalSizeClass == .compact }
-
-    private var tileColumns: Int { isCompact ? 2 : 1 }
-
     private var isCardOpen: Bool { draft != nil }
 
-    /// The other tiles are dimmed while a card is open. They brighten as a
-    /// discarded card shrinks, in the same motion.
-    private var areTilesDimmed: Bool { isCardOpen && !isShrinkingCard }
+    private var layout: HomeLayout {
+        HomeLayout(
+            topicCount: topics.count,
+            isCompact: verticalSizeClass == .compact,
+            isEditing: isEditing,
+            card: openCard,
+            isCardShrinking: isShrinkingCard,
+            isTopicDeparting: departingTopic != nil
+        )
+    }
+
+    private var openCard: HomeLayout.Card? {
+        guard let draft else { return nil }
+        return draft.isNew ? .new : .existing
+    }
 
     /// What the open card grows out of: the Add Topic button for a new topic,
     /// or the topic's tile. With Reduce Motion it matches nothing, so the
@@ -114,41 +119,33 @@ struct HomeView: View {
         GeometryReader { proxy in
             ScrollView {
                 VStack(spacing: 0) {
-                    Text("My Roman Empire")
-                        .font(.system(.largeTitle, design: .serif, weight: .bold))
-                        .padding(.top, isCompact ? 8 : 24)
-                        .padding(.bottom, isCompact ? 4 : 16)
+                    PageTitle("My Roman Empire")
 
                     if topics.isEmpty && !isCardOpen {
                         Spacer()
-                        ContentUnavailableView(
-                            "Nothing on your mind?",
-                            systemImage: "building.columns",
-                            description: Text("Add something you think about all the time.")
-                        )
-                        // Fades in even after a discarded card shrinks back
-                        // into the Add Topic button, which closes the card
-                        // with nothing animated.
-                        .modifier(FadeInOnAppear())
+                        EmptyHomeView()
+                            // Fades in even after a discarded card shrinks
+                            // back into the Add Topic button, which closes
+                            // the card with nothing animated.
+                            .fadeInOnAppear()
                         Spacer()
                     } else {
-                        tiles
+                        tiles(departureDistance: proxy.size.width)
                     }
 
                     bottomButton
                 }
                 .frame(maxWidth: .infinity, minHeight: proxy.size.height)
-                .coordinateSpace(Self.contentSpace)
                 // Measured inside the keyboard lift's offset, like the card,
-                // so the lift cancels out of `keyboardLift(in:)`.
+                // so the lift cancels out of `cardBottomInTiles`.
                 .onGeometryChange(for: CGFloat.self) { geometry in
                     geometry.frame(in: .global).minY
                 } action: { top in
                     tilesTop = top
                 }
-                // Tapping empty space closes an open card or ends edit mode,
-                // like the Home Screen. It sits behind the tiles so a tap on
-                // a tile never also reaches it.
+                // Taps on empty space, which end edit mode as on the Home
+                // Screen, or act on an open card. See `tapOutside()`. Behind
+                // the tiles, so a tap on a tile never also reaches it.
                 .background {
                     Color.clear
                         .contentShape(.rect)
@@ -157,17 +154,13 @@ struct HomeView: View {
                 // Opening or closing a card slides the tiles, morphs the
                 // card, and dims or brightens the other tiles together.
                 .animation(Motion.morph, value: isCardOpen)
-                // After the animation, so the lift moves only with the
-                // keyboard's animation.
-                .offset(y: -keyboardLift(in: proxy))
+                // Moves with the keyboard's animation, and with this one as
+                // a card opens or closes.
+                .offset(y: -cardLift(in: proxy).amount)
+                .animation(Motion.morph, value: isCardOpen)
             }
             .scrollBounceBehavior(.basedOnSize)
             .ignoresSafeArea(.keyboard)
-            // The Add Topic button won't come back where it was, so a card
-            // closes without shrinking into it.
-            .onChange(of: proxy.size) {
-                if isCardOpen { addButtonFrame = nil }
-            }
         }
         // The keyboard doesn't resize the screen. Instead the tiles lift just
         // enough to keep the open card above it, moving with the keyboard
@@ -201,37 +194,31 @@ struct HomeView: View {
         .onChange(of: isCardOpen) { _, isOpen in
             if !isOpen { isChoosingEmoji = false }
         }
+        .onChange(of: isCardOpen || isEditing, initial: true) { _, isLocked in
+            isNavigationLocked = isLocked
+        }
         .onChange(of: scenePhase) { _, phase in
             // Keep an open card, and the edit mode it's part of, so
             // switching apps briefly doesn't lose what was typed.
             if phase == .background && !isCardOpen { isEditing = false }
         }
-        .alert(
-            "Delete Topic?",
-            isPresented: Binding(
-                get: { topicPendingDeletion != nil },
-                set: { if !$0 { topicPendingDeletion = nil } }
-            ),
-            presenting: topicPendingDeletion
-        ) { topic in
-            Button("Delete", role: .destructive) { delete(topic) }
-            Button("Cancel", role: .cancel) {}
-        } message: { topic in
-            Text("“\(topic.name)” and all \(topic.thoughtCount) logged thoughts will be permanently deleted.")
-        }
+        .deleteTopicAlert(for: $topicPendingDeletion, onDelete: delete)
     }
 
-    private var tiles: some View {
+    /// A deleted tile slides `departureDistance` to the right as it leaves.
+    private func tiles(departureDistance: CGFloat) -> some View {
         TileGridLayout(
-            columns: tileColumns,
-            spacing: isCompact ? 12 : 24,
-            // The other tiles move to where they'll be without the card
-            // while it shrinks, in the same motion.
-            lastTileDeparture: isShrinkingCard ? 1 : 0
+            columns: layout.columns,
+            spacing: layout.density.spacing,
+            lastTileDeparture: layout.lastTileDeparture,
+            lastTileLanding: TileGridLayout.Landing(
+                gap: layout.density.bottomPadding,
+                height: addButtonSize?.height ?? 0
+            )
         ) {
             ForEach(topics) { topic in
                 if draft?.topic == topic {
-                    editor
+                    editor(departureDistance: departureDistance)
                 } else {
                     TopicTile(
                         topic: topic,
@@ -242,78 +229,69 @@ struct HomeView: View {
                         onEdit: { draft = TopicDraft(editing: topic) },
                         onDelete: { topicPendingDeletion = topic }
                     )
-                    .opacity(areTilesDimmed ? 0.4 : 1)
+                    .opacity(layout.areTilesDimmed ? 0.4 : 1)
+                    .departing(departingTopic == topic, by: departureDistance)
                     // A tap on a dimmed tile falls through to
                     // the background, the same as tapping outside.
-                    .allowsHitTesting(!isCardOpen)
+                    .allowsHitTesting(!isCardOpen && departingTopic == nil)
                     .disabled(isCardOpen)
                     .transition(Motion.quickFadeOut)
                 }
             }
             if draft?.isNew == true {
-                editor
+                editor(departureDistance: departureDistance)
+            } else if layout.isBottomButtonInGrid {
+                movableBottomButton
             }
         }
-        .padding(.top, isCompact ? 8 : 16)
-        .padding(.bottom, isCompact ? 12 : 24)
-        .animation(Motion.reflow, value: tileColumns)
+        .padding(.top, layout.density.topPadding)
+        .padding(.bottom, layout.density.bottomPadding)
+        .animation(Motion.reflow, value: layout.columns)
+        .environment(\.tileDensity, layout.density)
     }
 
-    private var isAddTopicButtonShown: Bool {
-        !isEditing && topics.count < Topic.maxCount && !isCardOpen
-    }
-
-    /// While a new card is open, the Add Topic button's space is kept, so
-    /// the tiles can make room for the button as the card shrinks, rather
-    /// than when the button comes back.
-    private var isAddTopicButtonSpaceKept: Bool {
-        !isEditing && draft?.isNew == true
-    }
-
-    /// Done in edit mode, or Add Topic while there's room for another topic.
-    /// The padding is on a container that stays, so a button's transition
-    /// covers only the button. A transition covers the whole view it's on,
-    /// padding included.
+    /// The bottom button below the tiles, unless it's in the grid. The
+    /// padding is on a container that stays, so a button's transition covers
+    /// only the button. A transition covers the whole view it's on, padding
+    /// included.
     private var bottomButton: some View {
         VStack {
-            if isEditing {
-                Button("Done") {
-                    draft = nil
-                    isEditing = false
-                }
-                .buttonStyle(.prominent)
-            } else if isAddTopicButtonShown {
-                addTopicButton
-            } else if isAddTopicButtonSpaceKept {
-                AddTopicButton.placeholder
+            if !layout.isBottomButtonInGrid {
+                movableBottomButton
             }
         }
-        .padding(.bottom, bottomButtonPadding)
+        .padding(.bottom, layout.bottomButtonPadding)
     }
 
-    private var bottomButtonPadding: CGFloat {
-        guard isEditing || isAddTopicButtonShown || isAddTopicButtonSpaceKept else { return 0 }
-        return isCompact ? 8 : 24
-    }
-
-    private var addTopicButton: some View {
-        AddTopicButton(morphID: AnyHashable(addButtonMorphID), namespace: morphNamespace) {
-            draft = TopicDraft()
-        }
-        .onGeometryChange(for: CGRect.self) { geometry in
-            geometry.frame(in: Self.contentSpace)
-        } action: { frame in
-            addButtonFrame = frame
-        }
-        // A new card grows out of a copy of the button and shrinks back
-        // into one, so the button itself only vanishes and reappears.
-        // With Reduce Motion the card fades, so the button fades too.
-        .transition(reduceMotion ? Motion.quickFadeOut : AddTopicButton.transition)
+    /// The bottom button, in the grid or below it. Moving between the two
+    /// takes it out of one and puts it in the other, so the two are matched
+    /// to slide it across with the tiles instead.
+    private var movableBottomButton: some View {
+        HomeBottomButton(
+            kind: layout.bottomButton,
+            addTopicMorphID: AnyHashable(addButtonMorphID),
+            namespace: morphNamespace,
+            onDone: {
+                draft = nil
+                isEditing = false
+            },
+            onAddTopic: { draft = TopicDraft() },
+            onAddTopicSizeChange: { size in
+                // Partway through growing into a card, it can report once
+                // more.
+                guard !isCardOpen else { return }
+                addButtonSize = size
+            }
+        )
+        .matchedGeometryEffect(id: AnyHashable("bottomButton"), in: morphNamespace)
+        // A transition that changes nothing, but unlike none, keeps the
+        // old copy for the new one to start from.
+        .transition(.opacity.animation(.linear(duration: 0)))
     }
 
     /// The open card. It writes to `draft` only while the card is open, so a
     /// late edit during its closing animation can't bring it back.
-    private var editor: some View {
+    private func editor(departureDistance: CGFloat) -> some View {
         TopicEditor(
             draft: Binding(
                 get: { draft ?? TopicDraft() },
@@ -334,30 +312,32 @@ struct HomeView: View {
         } action: { bottom in
             cardBottom = bottom
         }
-        .onGeometryChange(for: CGRect.self) { geometry in
-            geometry.frame(in: Self.contentSpace)
-        } action: { frame in
-            cardFrame = frame
+        .onGeometryChange(for: CGSize.self) { geometry in
+            geometry.size
+        } action: { size in
+            cardSize = size
         }
-        // After the measurements, so they're of where the card is laid
-        // out, not where it's shrinking to.
         .shrinkingIntoAddTopicButton(
-            progress: isShrinkingCard ? 1 : 0,
-            from: shrinkStart,
-            to: addButtonFrame ?? shrinkStart
+            isShrinkingCard,
+            from: shrinkStartSize,
+            to: addButtonSize ?? shrinkStartSize
         )
+        .departing(departingTopic != nil && draft?.topic == departingTopic, by: departureDistance)
         .transition(cardTransition)
     }
 
-    /// How far to lift the tiles so the open card sits `keyboardGap` above
-    /// the keyboard. Zero when the keyboard is hidden or the card already
-    /// clears it, and while the emoji picker is open, since its keyboard is
-    /// for searching. The tiles fit on screen without scrolling, so they
-    /// start at the top of the scroll view.
-    private func keyboardLift(in proxy: GeometryProxy) -> CGFloat {
-        guard let keyboardTop, !isChoosingEmoji else { return 0 }
-        let cardBottomOnScreen = proxy.frame(in: .global).minY + (cardBottom - tilesTop)
-        return max(0, cardBottomOnScreen + Self.keyboardGap - keyboardTop)
+    private func cardLift(in proxy: GeometryProxy) -> CardLift {
+        let page = proxy.frame(in: .global)
+        return CardLift(
+            isCardOpen: isCardOpen,
+            isCardShrinking: isShrinkingCard,
+            isTopicDeparting: departingTopic != nil,
+            isChoosingEmoji: isChoosingEmoji,
+            pageTop: page.minY,
+            pageBottom: page.maxY,
+            keyboardTop: keyboardTop,
+            cardBottomInTiles: cardBottom - tilesTop
+        )
     }
 
     /// Tapping outside an existing topic's card throws away its changes.
@@ -379,19 +359,19 @@ struct HomeView: View {
     /// Add Topic button, in one motion with the keyboard going down and the
     /// tiles settling.
     ///
-    /// The card stays open while it shrinks. A closing card stays where it
-    /// was on screen while it leaves, so it couldn't move with the tiles.
-    /// Meanwhile the other tiles close up its spot, and the card keeps its
-    /// place among them, so it has the same way to go the whole time. Once
-    /// it's an exact copy of the button, it closes and the button comes back
-    /// in the same frame, with nothing animated, so the swap can't be seen.
+    /// The card stays open, its content fading, while the tiles' layout
+    /// moves it to the button's spot and the other tiles close up behind it.
+    /// A box over it shrinks to the button's size on the way. See
+    /// `shrinkingIntoAddTopicButton(_:from:to:)`. Once the box is an exact
+    /// copy of the button, the card closes and the button comes back in the
+    /// same frame, with nothing animated, so the swap can't be seen.
     private func discardDraft() {
-        guard draft?.isNew == true, !reduceMotion, addButtonFrame != nil else {
+        guard draft?.isNew == true, !reduceMotion, addButtonSize != nil else {
             draft = nil
             return
         }
         guard !isShrinkingCard else { return }
-        shrinkStart = cardFrame
+        shrinkStartSize = cardSize
         isNameFocused = false
         withAnimation(Motion.morph, completionCriteria: .removed) {
             isShrinkingCard = true
@@ -437,42 +417,44 @@ struct HomeView: View {
         }
     }
 
+    /// Slides the topic's tile, or its open card, away to the right, then
+    /// deletes the topic, and the other tiles close up its spot.
+    ///
+    /// The tile keeps its spot while it slides, so nothing else moves until
+    /// it's gone. Saving is inside the second animation too, since the tiles
+    /// only learn the topic is gone when it's saved, and would snap into
+    /// place otherwise.
     private func delete(_ topic: Topic) {
-        withAnimation {
-            if draft?.topic == topic { draft = nil }
-            modelContext.delete(topic)
-        }
-        do {
-            try modelContext.save()
-        } catch {
-            Logger.persistence.error("Couldn't save after deleting a topic: \(error)")
-        }
-    }
-}
-
-/// Fades a view in as it appears, even when it appears without animation.
-private struct FadeInOnAppear: ViewModifier {
-    @State private var isVisible = false
-
-    func body(content: Content) -> some View {
-        content
-            .opacity(isVisible ? 1 : 0)
-            .onAppear {
-                withAnimation(Motion.reveal) {
-                    isVisible = true
+        guard departingTopic == nil else { return }
+        if draft?.topic == topic { isNameFocused = false }
+        withAnimation(Motion.depart, completionCriteria: .logicallyComplete) {
+            departingTopic = topic
+        } completion: {
+            withAnimation(Motion.reflow) {
+                if draft?.topic == topic { draft = nil }
+                modelContext.delete(topic)
+                do {
+                    try modelContext.save()
+                } catch {
+                    Logger.persistence.error("Couldn't save after deleting a topic: \(error)")
                 }
+                departingTopic = nil
             }
+        }
     }
 }
 
+// Debug only, like the sample data they use.
+#if DEBUG
 #Preview("With topics") {
-    HomeView()
+    HomeView(isNavigationLocked: .constant(false))
         .environment(LocationProvider())
         .modelContainer(.preview(withSampleData: true))
 }
 
 #Preview("Empty") {
-    HomeView()
+    HomeView(isNavigationLocked: .constant(false))
         .environment(LocationProvider())
         .modelContainer(.preview(withSampleData: false))
 }
+#endif
