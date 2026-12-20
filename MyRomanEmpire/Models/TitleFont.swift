@@ -36,7 +36,7 @@ enum TitleFont: String, CaseIterable, Identifiable {
     /// The choice's title in Settings, shown in the font itself.
     var title: String {
         switch self {
-        case .cinzel: "My Roman Empire Classic"
+        case .cinzel: "Classic"
         case .forum: "Proper Casing"
         case .lexend: "Dyslexic Friendly"
         }
@@ -49,6 +49,11 @@ enum TitleFont: String, CaseIterable, Identifiable {
         case .forum: "Roman letters with true upper and lower case"
         case .lexend: "Designed and tested for easier reading"
         }
+    }
+
+    /// Whether the font reaches past the titles, to show under its summary.
+    var textNote: String {
+        isUsedForText ? "Used for all app text" : "Used for titles only"
     }
 
     /// Who made the font, from its license, to credit in About.

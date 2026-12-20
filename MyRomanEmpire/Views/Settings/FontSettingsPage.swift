@@ -12,7 +12,7 @@ struct FontSettingsPage: View {
     @AppStorage(TitleFont.storageKey) private var titleFont = TitleFont.standard
 
     /// A little under `.title`'s 28, so each choice reads as a row rather
-    /// than a page title. Cinzel's long title still shrinks to fit.
+    /// than a page title. A long title still shrinks to fit.
     private static let titleSize: CGFloat = 26
 
     var body: some View {
@@ -37,6 +37,9 @@ struct FontSettingsPage: View {
                     Text("\(option.name): \(option.summary)")
                         .textFont(.subheadline)
                         .foregroundStyle(.secondary)
+                    Text(option.textNote)
+                        .textFont(.subheadline)
+                        .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "checkmark")
@@ -50,7 +53,7 @@ struct FontSettingsPage: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(option.title)
-        .accessibilityValue("\(option.name): \(option.summary)")
+        .accessibilityValue("\(option.name): \(option.summary). \(option.textNote)")
         .accessibilityAddTraits(option == titleFont ? .isSelected : [])
     }
 }
