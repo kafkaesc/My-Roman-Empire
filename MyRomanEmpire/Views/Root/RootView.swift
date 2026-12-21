@@ -25,6 +25,8 @@ struct RootView: View {
     /// The font chosen in Settings, which every page reads from the
     /// environment.
     @AppStorage(TitleFont.storageKey) private var titleFont = TitleFont.standard
+    /// The appearance chosen in Settings, set on the window when the app opens.
+    @AppStorage(Appearance.storageKey) private var appearance = Appearance.standard
     @State private var pagePosition = ScrollPosition(id: AppPage.home)
     /// The page in view, or mostly in view mid-swipe. The bar highlights it.
     @State private var visiblePage = AppPage.home
@@ -92,6 +94,7 @@ struct RootView: View {
         .onInterfaceOrientationChange { orientation in
             interfaceOrientation = orientation
         }
+        .launchAppearance(appearance)
     }
 
     private func pages(in proxy: GeometryProxy) -> some View {
