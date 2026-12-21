@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-/// The Settings page: a menu of the Font and About screens, with the
+/// The Settings page: a menu of the About and Font screens, with the
 /// appearance chosen right in the menu. A screen opens over the menu, with a
 /// back button, and the page bar stays below.
 struct SettingsPage: View {
@@ -32,10 +32,10 @@ struct SettingsPage: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: SettingsScreen.self) { screen in
                 switch screen {
-                case .font:
-                    FontSettingsPage()
                 case .about:
                     AboutPage()
+                case .font:
+                    FontSettingsPage()
                 }
             }
         }
@@ -48,17 +48,18 @@ struct SettingsPage: View {
     }
 
     private var menu: some View {
+        // In alphabetical order.
         List {
+            NavigationLink(value: SettingsScreen.about) {
+                Label("About", systemImage: "info.circle")
+            }
+            appearancePicker
             NavigationLink(value: SettingsScreen.font) {
                 LabeledContent {
                     Text(titleFont.name)
                 } label: {
                     Label("Font", systemImage: "textformat")
                 }
-            }
-            appearancePicker
-            NavigationLink(value: SettingsScreen.about) {
-                Label("About", systemImage: "info.circle")
             }
         }
         .listStyle(.plain)
@@ -93,8 +94,8 @@ struct SettingsPage: View {
 
 /// The screens the Settings menu opens.
 private enum SettingsScreen: Hashable {
-    case font
     case about
+    case font
 }
 
 #Preview {
