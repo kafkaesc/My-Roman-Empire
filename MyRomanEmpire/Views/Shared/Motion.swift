@@ -28,6 +28,14 @@ enum Motion {
     /// spot. It speeds up as it goes, like something pushed off screen.
     static let depart = Animation.easeIn(duration: 0.28)
 
+    /// How long, in seconds, a new appearance takes to spread from the
+    /// Appearance setting's icon across the screen.
+    static let appearanceRevealDuration: TimeInterval = 0.8
+
+    /// How long, in seconds, the old appearance takes to fade away instead,
+    /// with Reduce Motion.
+    static let appearanceFadeDuration: TimeInterval = 0.3
+
     /// A tile, or the page bar's emblem, pressing in under a finger and
     /// springing back.
     static let press = Animation.snappy(duration: 0.15)

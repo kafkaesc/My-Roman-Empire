@@ -5,8 +5,9 @@
 
 import SwiftUI
 
-/// The Settings page: a menu of screens, Font and About for now. A screen
-/// opens over the menu, with a back button, and the page bar stays below.
+/// The Settings page: a menu of the Font and About screens, with the
+/// appearance chosen right in the menu. A screen opens over the menu, with a
+/// back button, and the page bar stays below.
 struct SettingsPage: View {
     /// Whether a screen from the menu is open, which locks swiping between
     /// pages, so a swipe back to the menu can't slide to the home page.
@@ -16,6 +17,10 @@ struct SettingsPage: View {
     let bottomBarDepth: CGFloat
 
     @Environment(\.titleFont) private var titleFont
+    @AppStorage(Appearance.storageKey) private var appearance = Appearance.standard
+    /// Whether a new appearance is still spreading,
+    /// which holds off another choice.
+    @State private var isRevealingAppearance = false
     @State private var path: [SettingsScreen] = []
 
     var body: some View {
@@ -51,11 +56,38 @@ struct SettingsPage: View {
                     Label("Font", systemImage: "textformat")
                 }
             }
+            appearancePicker
             NavigationLink(value: SettingsScreen.about) {
                 Label("About", systemImage: "info.circle")
             }
         }
         .listStyle(.plain)
+    }
+
+    /// The appearance choice. A new look spreads out from the half-filled
+    /// circle, and no other choice is taken until it covers the screen.
+    /// The segments stay in the system font even with Lexend, since SwiftUI
+    /// doesn't pass a font to them.
+    private var appearancePicker: some View {
+        Label {
+            HStack {
+                Text("Appearance")
+                Spacer(minLength: 8)
+                Picker("Appearance", selection: $appearance) {
+                    ForEach(Appearance.allCases) { option in
+                        Text(option.name)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+                // Not `disabled`, which would dim the segments mid-reveal.
+                .allowsHitTesting(!isRevealingAppearance)
+            }
+        } icon: {
+            Image(systemName: "circle.lefthalf.filled")
+                .revealsAppearance(appearance, isRevealing: $isRevealingAppearance)
+        }
     }
 }
 
