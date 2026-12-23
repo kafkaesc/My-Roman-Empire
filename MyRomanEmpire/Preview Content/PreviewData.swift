@@ -8,7 +8,8 @@ import Foundation
 import SwiftData
 
 extension ModelContainer {
-    /// An in-memory container for previews and tests.
+    /// An in-memory container for previews and tests, empty or holding a
+    /// `SampleHistory`.
     static func preview(withSampleData: Bool) -> ModelContainer {
         // An in-memory container of fixed types fails only on a programming
         // error, so crashing is the clearest report.
@@ -17,23 +18,27 @@ extension ModelContainer {
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )
         guard withSampleData else { return container }
-
-        let samples: [(String, String, Int)] = [
-            ("The Roman Empire", "🏛️", 12),
-            ("Pizza", "🍕", 5),
-            ("Kimchi", "🐶", 27),
-        ]
-        for (index, (name, emoji, count)) in samples.enumerated() {
-            let topic = Topic(name: name, emoji: emoji, sortOrder: index)
-            container.mainContext.insert(topic)
-            for hoursAgo in 0..<count {
-                let event = ThoughtEvent(
-                    timestamp: .now.addingTimeInterval(Double(-hoursAgo) * 3600))
-                container.mainContext.insert(event)
-                topic.events.append(event)
-            }
-        }
+        container.mainContext.insert(SampleHistory())
         return container
+    }
+}
+
+extension ModelContext {
+    /// Inserts the sample topics, in order, and their thoughts.
+    func insert(_ history: SampleHistory) {
+        let topics = history.topics.enumerated().map { index, sample in
+            Topic(
+                name: sample.name, emoji: sample.emoji, sortOrder: index,
+                createdAt: sample.createdAt)
+        }
+        for topic in topics {
+            insert(topic)
+        }
+        for thought in history.thoughts {
+            let event = ThoughtEvent(timestamp: thought.timestamp, timeZone: thought.timeZone)
+            insert(event)
+            event.topic = topics[thought.topicIndex]
+        }
     }
 }
 #endif
