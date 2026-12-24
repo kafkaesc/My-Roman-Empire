@@ -117,7 +117,8 @@ struct StreakTests {
     }
 
     /// A topic with a thought at noon for each listed day, repeats included.
-    private func topic(addedOn firstDay: String, thoughtsOn days: [String]) throws -> TopicThoughts {
+    private func topic(addedOn firstDay: String, thoughtsOn days: [String]) throws -> TopicThoughts
+    {
         let records = try days.map { text in
             let noon = try Date(text + "T12:00:00Z", strategy: .iso8601)
             return ThoughtRecord(timestamp: noon, utcOffsetSeconds: 0)

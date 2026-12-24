@@ -63,7 +63,8 @@ nonisolated struct Streak {
         let firstShown = today.startOfWeek(firstWeekday: firstWeekday)
             .advanced(by: -7 * (Self.weekCount - 1))
         let shownDays = firstShown...firstShown.advanced(by: 7 * Self.weekCount - 1)
-        let busiest = shownDays.filter { countedDays?.contains($0) ?? false }
+        let busiest =
+            shownDays.filter { countedDays?.contains($0) ?? false }
             .map { Self.thoughts(on: $0, for: topics) }
             .max() ?? 0
         weeks = stride(from: 0, to: shownDays.count, by: 7).map { offset in

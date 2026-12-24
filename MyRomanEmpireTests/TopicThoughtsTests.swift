@@ -35,6 +35,30 @@ struct TopicThoughtsTests {
         #expect(byHour.reduce(0, +) == 3)
     }
 
+    @Test(
+        "Starts on the day the topic was added, or the first thought's day if earlier",
+        arguments: [
+            ("2026-12-14", "2026-12-14"),  // Added before the thought
+            ("2026-12-16", "2026-12-15"),  // Added on Dec 16, read in Tokyo
+        ]
+    )
+    func firstDay(addedOn: String, expected: String) throws {
+        // 10 p.m. on Dec 15 in Chicago, where it was logged.
+        let thought = ThoughtRecord(
+            timestamp: try Date("2026-12-16T04:00:00Z", strategy: .iso8601),
+            utcOffsetSeconds: -6 * 3_600)
+        let topic = TopicThoughts(firstDay: try day(addedOn), records: [thought])
+
+        #expect(topic.firstDay == (try day(expected)))
+    }
+
+    @Test("With no thoughts, starts on the day the topic was added")
+    func firstDayWithoutThoughts() throws {
+        let topic = TopicThoughts(firstDay: try day("2026-12-16"), records: [])
+
+        #expect(topic.firstDay == (try day("2026-12-16")))
+    }
+
     /// The day an ISO 8601 date such as "2026-12-16" names.
     private func day(_ iso8601: String) throws -> LocalDay {
         LocalDay(try Date(iso8601 + "T00:00:00Z", strategy: .iso8601), utcOffsetSeconds: 0)

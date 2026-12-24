@@ -158,7 +158,7 @@ struct HowOftenTests {
         // The range starts on Sunday, Jun 21, so the earlier days are
         // Dec 25, 2025 to Jun 20, 2026.
         let topic = try topic(
-            addedOn: firstDay, thoughts: ["2025-12-25": 30, "2026-06-21": 45])
+            addedOn: firstDay, thoughts: ["2025-12-26": 30, "2026-06-21": 45])
 
         let howOften = HowOften(
             range: .sixMonths, topics: [topic], today: try today(), firstWeekday: 1)

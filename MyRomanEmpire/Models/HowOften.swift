@@ -63,7 +63,7 @@ nonisolated struct HowOften {
         }
         let finishedDays = rangeStart...today.advanced(by: -1)
         if let countedDays = finishedDays.starting(from: firstDay) {
-            average = topics.reduce(0) { total, topic in total + Self.perDay(topic, on: countedDays) }
+            average = topics.map { Self.perDay($0, on: countedDays) }.reduce(0, +)
         } else {
             average = nil
         }
@@ -79,7 +79,8 @@ nonisolated struct HowOften {
     private static func change(over days: ClosedRange<LocalDay>, for topics: [TopicThoughts])
         -> Change
     {
-        let earlierDays = days.lowerBound.advanced(by: -days.count)...days.lowerBound.advanced(by: -1)
+        let earlierDays =
+            days.lowerBound.advanced(by: -days.count)...days.lowerBound.advanced(by: -1)
         guard !topics.isEmpty, topics.allSatisfy({ $0.firstDay <= earlierDays.lowerBound }) else {
             return .notEnoughHistory
         }

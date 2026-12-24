@@ -9,14 +9,17 @@ import Foundation
 ///
 /// Nonisolated, so Trends can do its math off the main actor.
 nonisolated struct TopicThoughts {
-    /// The day the topic was added, where Trends starts counting its days.
+    /// The day Trends starts counting the topic's days: the day it was added,
+    /// or its first thought's day if that's earlier.
     let firstDay: LocalDay
     private let countsByDay: [LocalDay: Int]
     /// Each day's thoughts in each hour, midnight first.
     private let hourCountsByDay: [LocalDay: [Int]]
 
     init(firstDay: LocalDay, records: [ThoughtRecord]) {
-        self.firstDay = firstDay
+        // A thought's day comes from the offset it was logged at, so it can
+        // come before the topic's day when that's read in a time zone ahead.
+        self.firstDay = min(firstDay, records.map(\.day).min() ?? firstDay)
         var countsByDay: [LocalDay: Int] = [:]
         var hourCountsByDay: [LocalDay: [Int]] = [:]
         for record in records {

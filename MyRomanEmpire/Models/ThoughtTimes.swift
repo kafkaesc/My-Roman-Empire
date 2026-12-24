@@ -67,6 +67,8 @@ nonisolated struct ThoughtTimes {
     /// The index of the largest value, the earliest on a tie.
     private static func indexOfMost<Value: Comparable>(_ values: [Value]) -> Int? {
         guard !values.isEmpty else { return nil }
-        return values.indices.reduce(0) { best, index in values[index] > values[best] ? index : best }
+        return values.indices.reduce(0) { best, index in
+            values[index] > values[best] ? index : best
+        }
     }
 }

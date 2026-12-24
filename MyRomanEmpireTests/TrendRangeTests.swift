@@ -24,7 +24,8 @@ struct TrendRangeTests {
 
     @Test(
         "Bars run oldest first, without gaps or overlaps, and end today",
-        arguments: TrendRange.allCases, [
+        arguments: TrendRange.allCases,
+        [
             "2026-12-13",  // A Sunday
             "2026-12-16",  // A Wednesday
             "2027-03-01",  // The first of a month
