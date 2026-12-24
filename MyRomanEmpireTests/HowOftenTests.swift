@@ -122,6 +122,7 @@ struct HowOftenTests {
         arguments: [
             (3, 8, HowOften.Change.thoughts(5)),
             (8, 3, .thoughts(-5)),
+            (0, 5, .thoughts(5)),  // None before
             (19, 38, .thoughts(19)),  // Still few enough for thoughts
             (20, 40, .percent(100)),  // Enough for a percent
             (40, 50, .percent(25)),

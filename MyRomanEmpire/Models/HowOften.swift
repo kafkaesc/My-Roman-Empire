@@ -82,7 +82,8 @@ nonisolated struct HowOften {
         }
         let earlier = topics.thoughts(on: earlierDays)
         let difference = topics.thoughts(on: days) - earlier
-        if earlier < fewThoughts { return .thoughts(difference) }
+        // Checked apart from `fewThoughts` so that it can't divide by zero
+        guard earlier >= fewThoughts, earlier > 0 else { return .thoughts(difference) }
         return .percent(Int((Double(difference) / Double(earlier) * 100).rounded()))
     }
 }
