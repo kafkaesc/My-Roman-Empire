@@ -36,39 +36,6 @@ struct ThoughtEventTests {
         #expect(event.timeZone == zone)
     }
 
-    @Test(
-        "localCalendar reads the clock time the user saw",
-        arguments: [
-            // The same instant is Tuesday evening in Chicago
-            // and Wednesday midday in Tokyo.
-            ("America/Chicago", 21, 30, 3),
-            ("Asia/Tokyo", 12, 30, 4),
-        ]
-    )
-    func localCalendarReadsLocalClock(identifier: String, hour: Int, minute: Int, weekday: Int)
-        throws
-    {
-        let zone = try #require(TimeZone(identifier: identifier))
-        let event = ThoughtEvent(timestamp: try date("2026-12-16T03:30:00Z"), timeZone: zone)
-
-        let parts = event.localCalendar.dateComponents(
-            [.hour, .minute, .weekday], from: event.timestamp)
-        #expect(parts.hour == hour)
-        #expect(parts.minute == minute)
-        #expect(parts.weekday == weekday)
-    }
-
-    @Test("localCalendar uses the saved offset, not the time zone name")
-    func localCalendarUsesSavedOffset() throws {
-        let chicago = try #require(TimeZone(identifier: "America/Chicago"))
-        let event = ThoughtEvent(timestamp: try date("2026-12-16T03:30:00Z"), timeZone: chicago)
-        // Stands in for a zone whose rules changed after the thought was logged.
-        event.timeZoneIdentifier = "Asia/Tokyo"
-
-        let parts = event.localCalendar.dateComponents([.hour], from: event.timestamp)
-        #expect(parts.hour == 21)
-    }
-
     @Test("Offsets follow a daylight saving change")
     func daylightSavingChange() throws {
         // Chicago springs forward at 2:00 a.m. on March 14, 2027.
@@ -78,15 +45,6 @@ struct ThoughtEventTests {
 
         #expect(before.utcOffsetSeconds == -21_600)
         #expect(after.utcOffsetSeconds == -18_000)
-
-        let beforeParts = before.localCalendar.dateComponents(
-            [.hour, .minute], from: before.timestamp)
-        let afterParts = after.localCalendar.dateComponents(
-            [.hour, .minute], from: after.timestamp)
-        #expect(beforeParts.hour == 1)
-        #expect(beforeParts.minute == 59)
-        #expect(afterParts.hour == 3)
-        #expect(afterParts.minute == 1)
     }
 
     // MARK: - Location

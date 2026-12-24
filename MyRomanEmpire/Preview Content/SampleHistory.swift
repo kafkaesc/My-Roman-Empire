@@ -11,7 +11,7 @@ import Foundation
 /// a few months ago, a week was spent in another time zone, and a few days
 /// were missed.
 ///
-/// Seeded, so the same end date gives the same history.
+/// Seeded, so the same end date and time zone give the same history.
 struct SampleHistory {
     struct SampleTopic {
         let name: String

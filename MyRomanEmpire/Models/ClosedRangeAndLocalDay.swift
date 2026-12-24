@@ -1,5 +1,5 @@
 //
-//  ClosedRange+LocalDay.swift
+//  ClosedRangeAndLocalDay.swift
 //  MyRomanEmpire
 //
 
@@ -12,5 +12,11 @@ extension ClosedRange where Bound == LocalDay {
         let start = Swift.max(lowerBound, day)
         guard start <= upperBound else { return nil }
         return start...upperBound
+    }
+
+    /// The same number of days just before these, such as last week for this
+    /// week.
+    nonisolated var previous: ClosedRange<LocalDay> {
+        lowerBound.advanced(by: -count)...lowerBound.advanced(by: -1)
     }
 }

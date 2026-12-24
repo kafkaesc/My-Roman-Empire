@@ -35,52 +35,43 @@ nonisolated struct Streak {
         topics: [TopicThoughts], today: LocalDay,
         firstWeekday: Int = Calendar.current.firstWeekday
     ) {
-        let countedDays = topics.map(\.firstDay).min().flatMap { firstDay in
-            firstDay <= today ? firstDay...today : nil
-        }
-        let hasThought = { (day: LocalDay) in Self.thoughts(on: day, for: topics) > 0 }
-
-        var current = 0
-        if let countedDays {
-            var day = hasThought(today) ? today : today.advanced(by: -1)
-            while countedDays.contains(day), hasThought(day) {
-                current += 1
-                day = day.advanced(by: -1)
-            }
-        }
-        self.current = current
-
-        var best = 0
-        var run = 0
-        if let countedDays {
-            for day in countedDays {
-                run = hasThought(day) ? run + 1 : 0
-                best = max(best, run)
-            }
-        }
-        self.best = best
-
-        let firstShown = today.startOfWeek(firstWeekday: firstWeekday)
-            .advanced(by: -7 * (Self.weekCount - 1))
-        let shownDays = firstShown...firstShown.advanced(by: 7 * Self.weekCount - 1)
-        let busiest =
-            shownDays.filter { countedDays?.contains($0) ?? false }
-            .map { Self.thoughts(on: $0, for: topics) }
-            .max() ?? 0
-        weeks = stride(from: 0, to: shownDays.count, by: 7).map { offset in
-            (0..<7).map { index in
-                let day = firstShown.advanced(by: offset + index)
-                guard countedDays?.contains(day) ?? false else {
-                    return CalendarDay(day: day, level: nil)
-                }
-                let count = Self.thoughts(on: day, for: topics)
-                return CalendarDay(day: day, level: Self.level(of: count, busiest: busiest))
-            }
-        }
+        // Each day's thoughts, from the first topic's day through today. None
+        // if that day hasn't come yet.
+        let days = topics.firstDay.map { Array(stride(from: $0, through: today, by: 1)) } ?? []
+        let counts = days.map { topics.thoughts(on: $0...$0) }
+        current = Self.currentRun(in: counts)
+        // The longest stretch between days without a thought.
+        best = counts.split { $0 == 0 }.map(\.count).max() ?? 0
+        weeks = Self.weeks(
+            endingOn: today, firstWeekday: firstWeekday,
+            counts: Dictionary(uniqueKeysWithValues: zip(days, counts)))
     }
 
-    private static func thoughts(on day: LocalDay, for topics: [TopicThoughts]) -> Int {
-        topics.reduce(0) { total, topic in total + topic.thoughts(on: day...day) }
+    /// The days in a row with a thought at the end of `counts`, which ends
+    /// with today.
+    private static func currentRun(in counts: [Int]) -> Int {
+        // Today doesn't break the run until it's over.
+        let hasThoughtToday = (counts.last ?? 0) > 0
+        return counts.dropLast(hasThoughtToday ? 0 : 1).reversed().prefix { $0 > 0 }.count
+    }
+
+    /// The calendar for `weeks`, shading each day by its count in `counts`.
+    /// Days missing from `counts` aren't counted, so they have no level.
+    private static func weeks(
+        endingOn today: LocalDay, firstWeekday: Int, counts: [LocalDay: Int]
+    ) -> [[CalendarDay]] {
+        let firstShown = today.startOfWeek(firstWeekday: firstWeekday)
+            .advanced(by: -7 * (weekCount - 1))
+        let shownDays = firstShown...firstShown.advanced(by: 7 * weekCount - 1)
+        let busiest = shownDays.compactMap { counts[$0] }.max() ?? 0
+        return (0..<weekCount).map { week in
+            let weekStart = firstShown.advanced(by: 7 * week)
+            return (0..<7).map { offset in
+                let day = weekStart.advanced(by: offset)
+                let count = counts[day]
+                return CalendarDay(day: day, level: count.map { level(of: $0, busiest: busiest) })
+            }
+        }
     }
 
     /// How busy `count` is next to `busiest`, rounded up to a level, so a

@@ -25,8 +25,8 @@ nonisolated struct HowOften {
     /// How the range's finished days compare with the same number of days
     /// just before them.
     enum Change: Equatable {
-        /// A topic was added after the earlier days began, so they would
-        /// undercount.
+        /// There's nothing fair to compare with: there are no topics, or one
+        /// was added after the earlier days began, so they would undercount.
         case notEnoughHistory
         /// How many more thoughts there were, or fewer if negative.
         case thoughts(Int)
@@ -51,21 +51,18 @@ nonisolated struct HowOften {
         firstWeekday: Int = Calendar.current.firstWeekday
     ) {
         let periods = range.periods(endingOn: today, firstWeekday: firstWeekday)
-        let firstDay = topics.map(\.firstDay).min()
         bars = periods.map { period in
-            let countedDays = firstDay.flatMap { period.starting(from: $0) }
+            let countedDays = topics.countedDays(in: period)
             return Bar(days: period, values: topics.map { Self.perDay($0, on: countedDays) })
         }
-        guard let rangeStart = periods.first?.lowerBound, rangeStart < today, let firstDay else {
+        guard let rangeStart = periods.first?.lowerBound, rangeStart < today else {
             average = nil
             change = .notEnoughHistory
             return
         }
         let finishedDays = rangeStart...today.advanced(by: -1)
-        if let countedDays = finishedDays.starting(from: firstDay) {
-            average = topics.map { Self.perDay($0, on: countedDays) }.reduce(0, +)
-        } else {
-            average = nil
+        average = topics.countedDays(in: finishedDays).map { countedDays in
+            Double(topics.thoughts(on: countedDays)) / Double(countedDays.count)
         }
         change = Self.change(over: finishedDays, for: topics)
     }
@@ -79,14 +76,12 @@ nonisolated struct HowOften {
     private static func change(over days: ClosedRange<LocalDay>, for topics: [TopicThoughts])
         -> Change
     {
-        let earlierDays =
-            days.lowerBound.advanced(by: -days.count)...days.lowerBound.advanced(by: -1)
+        let earlierDays = days.previous
         guard !topics.isEmpty, topics.allSatisfy({ $0.firstDay <= earlierDays.lowerBound }) else {
             return .notEnoughHistory
         }
-        let now = topics.reduce(0) { total, topic in total + topic.thoughts(on: days) }
-        let earlier = topics.reduce(0) { total, topic in total + topic.thoughts(on: earlierDays) }
-        let difference = now - earlier
+        let earlier = topics.thoughts(on: earlierDays)
+        let difference = topics.thoughts(on: days) - earlier
         if earlier < fewThoughts { return .thoughts(difference) }
         return .percent(Int((Double(difference) / Double(earlier) * 100).rounded()))
     }

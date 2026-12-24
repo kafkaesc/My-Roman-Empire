@@ -1,5 +1,5 @@
 //
-//  ClosedRange+LocalDayTests.swift
+//  ClosedRangeAndLocalDayTests.swift
 //  MyRomanEmpireTests
 //
 
@@ -8,7 +8,7 @@ import Testing
 
 @testable import MyRomanEmpire
 
-struct ClosedRangeLocalDayTests {
+struct ClosedRangeAndLocalDayTests {
     @Test(
         "Keeps only the days from a given day on",
         arguments: [
@@ -28,6 +28,20 @@ struct ClosedRangeLocalDayTests {
         let days = try day("2026-12-10")...day("2026-12-31")
 
         #expect(days.starting(from: try day("2027-01-01")) == nil)
+    }
+
+    @Test(
+        "The previous days are as many, just before",
+        arguments: [
+            ("2026-12-10", "2026-12-16", "2026-12-03", "2026-12-09"),  // A week
+            ("2026-12-16", "2026-12-16", "2026-12-15", "2026-12-15"),  // A day
+            ("2027-01-01", "2027-01-02", "2026-12-30", "2026-12-31"),  // Into last year
+        ]
+    )
+    func previous(start: String, end: String, expectedStart: String, expectedEnd: String) throws {
+        let days = try day(start)...day(end)
+
+        #expect(days.previous == (try day(expectedStart)...day(expectedEnd)))
     }
 
     /// The day an ISO 8601 date such as "2026-12-16" names.

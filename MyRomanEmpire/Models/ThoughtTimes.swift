@@ -30,9 +30,7 @@ nonisolated struct ThoughtTimes {
     let busiestWeekday: Int?
 
     init(topics: [TopicThoughts], today: LocalDay) {
-        let countedDays = topics.map(\.firstDay).min().flatMap {
-            TrendRange.recentDays(before: today).starting(from: $0)
-        }
+        let countedDays = topics.countedDays(in: TrendRange.recentDays(before: today))
         let hourCounts = topics.map { topic in
             countedDays.map { topic.thoughtsByHour(on: $0) } ?? Array(repeating: 0, count: 24)
         }
@@ -66,9 +64,7 @@ nonisolated struct ThoughtTimes {
 
     /// The index of the largest value, the earliest on a tie.
     private static func indexOfMost<Value: Comparable>(_ values: [Value]) -> Int? {
-        guard !values.isEmpty else { return nil }
-        return values.indices.reduce(0) { best, index in
-            values[index] > values[best] ? index : best
-        }
+        guard let most = values.max() else { return nil }
+        return values.firstIndex(of: most)
     }
 }

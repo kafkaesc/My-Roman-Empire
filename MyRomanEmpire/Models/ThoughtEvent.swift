@@ -36,20 +36,10 @@ final class ThoughtEvent {
         self.timeZoneIdentifier = timeZone.identifier
     }
 
-    /// For labels and grouping by region. Read clock times with
-    /// `localCalendar` instead.
+    /// For labels and grouping by region. For the clock time the user saw,
+    /// use `ThoughtRecord`, which reads `utcOffsetSeconds`.
     var timeZone: TimeZone? {
         TimeZone(identifier: timeZoneIdentifier)
-    }
-
-    /// A calendar at the UTC offset the thought was logged at, for reading the
-    /// clock time the user saw, such as its hour or weekday.
-    var localCalendar: Calendar {
-        var calendar = Calendar.current
-        if let offsetZone = TimeZone(secondsFromGMT: utcOffsetSeconds) {
-            calendar.timeZone = offsetZone
-        }
-        return calendar
     }
 
     var coordinate: CLLocationCoordinate2D? {

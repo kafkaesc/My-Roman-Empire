@@ -1,5 +1,5 @@
 //
-//  Logger+Categories.swift
+//  LoggerAndCategories.swift
 //  MyRomanEmpire
 //
 
