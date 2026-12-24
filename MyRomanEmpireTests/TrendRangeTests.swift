@@ -101,6 +101,14 @@ struct TrendRangeTests {
         #expect(periods.dropLast().last == (try day("2027-02-01")...day("2027-02-28")))
     }
 
+    @Test("Recent days are the 13 full weeks before today")
+    func recentDays() throws {
+        let days = TrendRange.recentDays(before: try day("2026-12-16"))
+
+        #expect(days == (try day("2026-09-16")...day("2026-12-15")))
+        #expect(days.count == 91)
+    }
+
     // MARK: - Helpers
 
     /// The day an ISO 8601 date such as "2026-12-16" names.

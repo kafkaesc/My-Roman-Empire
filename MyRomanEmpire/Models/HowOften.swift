@@ -53,7 +53,7 @@ nonisolated struct HowOften {
         let periods = range.periods(endingOn: today, firstWeekday: firstWeekday)
         let firstDay = topics.map(\.firstDay).min()
         bars = periods.map { period in
-            let countedDays = firstDay.flatMap { Self.days(of: period, from: $0) }
+            let countedDays = firstDay.flatMap { period.starting(from: $0) }
             return Bar(days: period, values: topics.map { Self.perDay($0, on: countedDays) })
         }
         guard let rangeStart = periods.first?.lowerBound, rangeStart < today, let firstDay else {
@@ -62,21 +62,12 @@ nonisolated struct HowOften {
             return
         }
         let finishedDays = rangeStart...today.advanced(by: -1)
-        if let countedDays = Self.days(of: finishedDays, from: firstDay) {
+        if let countedDays = finishedDays.starting(from: firstDay) {
             average = topics.reduce(0) { total, topic in total + Self.perDay(topic, on: countedDays) }
         } else {
             average = nil
         }
         change = Self.change(over: finishedDays, for: topics)
-    }
-
-    /// The part of `days` from `firstDay` on, or `nil` if it all comes before.
-    private static func days(of days: ClosedRange<LocalDay>, from firstDay: LocalDay)
-        -> ClosedRange<LocalDay>?
-    {
-        let start = max(days.lowerBound, firstDay)
-        guard start <= days.upperBound else { return nil }
-        return start...days.upperBound
     }
 
     /// The topic's thoughts a day on `days`, or 0 when no days count.
