@@ -19,4 +19,14 @@ extension ClosedRange where Bound == LocalDay {
     nonisolated var previous: ClosedRange<LocalDay> {
         lowerBound.advanced(by: -count)...lowerBound.advanced(by: -1)
     }
+
+    /// The full weeks before `today` that the When and Share cards cover.
+    /// Today is left out, since it isn't over yet.
+    nonisolated static func recentDays(before today: LocalDay) -> ClosedRange<LocalDay> {
+        today.advanced(by: -7 * recentWeekCount)...today.advanced(by: -1)
+    }
+
+    /// About 3 months, in whole weeks so each weekday comes up the same
+    /// number of times.
+    private nonisolated static var recentWeekCount: Int { 13 }
 }

@@ -44,6 +44,14 @@ struct ClosedRangeAndLocalDayTests {
         #expect(days.previous == (try day(expectedStart)...day(expectedEnd)))
     }
 
+    @Test("Recent days are the 13 full weeks before today")
+    func recentDays() throws {
+        let days = ClosedRange.recentDays(before: try day("2026-12-16"))
+
+        #expect(days == (try day("2026-09-16")...day("2026-12-15")))
+        #expect(days.count == 91)
+    }
+
     /// The day an ISO 8601 date such as "2026-12-16" names.
     private func day(_ iso8601: String) throws -> LocalDay {
         LocalDay(try Date(iso8601 + "T00:00:00Z", strategy: .iso8601), utcOffsetSeconds: 0)

@@ -6,7 +6,7 @@
 import Foundation
 
 /// The numbers behind the When card: the hours and weekdays thoughts come
-/// at, over `TrendRange.recentDays(before:)`.
+/// at, over `ClosedRange.recentDays(before:)`.
 ///
 /// Nonisolated, so Trends can do its math off the main actor.
 nonisolated struct ThoughtTimes {
@@ -30,7 +30,7 @@ nonisolated struct ThoughtTimes {
     let busiestWeekday: Int?
 
     init(topics: [TopicThoughts], today: LocalDay) {
-        let countedDays = topics.countedDays(in: TrendRange.recentDays(before: today))
+        let countedDays = topics.countedDays(in: .recentDays(before: today))
         let hourCounts = topics.map { topic in
             countedDays.map { topic.thoughtsByHour(on: $0) } ?? Array(repeating: 0, count: 24)
         }

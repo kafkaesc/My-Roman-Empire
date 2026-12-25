@@ -6,7 +6,7 @@
 import Foundation
 
 /// The numbers behind the Share card: each topic's part of the thoughts over
-/// `TrendRange.recentDays(before:)`.
+/// `ClosedRange.recentDays(before:)`.
 ///
 /// Nonisolated, so Trends can do its math off the main actor.
 nonisolated struct TopicShares {
@@ -21,7 +21,7 @@ nonisolated struct TopicShares {
     let percents: [Int]?
 
     init(topics: [TopicThoughts], today: LocalDay) {
-        let recentDays = TrendRange.recentDays(before: today)
+        let recentDays = ClosedRange.recentDays(before: today)
         thoughts = topics.map { $0.thoughts(on: recentDays) }
         let total = thoughts.reduce(0, +)
         percents = total >= Self.minimumThoughts ? Self.percents(of: thoughts, total: total) : nil

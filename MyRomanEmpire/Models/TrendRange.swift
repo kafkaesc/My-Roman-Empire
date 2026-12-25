@@ -34,13 +34,6 @@ nonisolated enum TrendRange: CaseIterable {
         }
     }
 
-    /// The 13 full weeks before today, which the When and Share cards cover,
-    /// so each weekday comes up the same number of times. Today is left out,
-    /// since it isn't over yet.
-    static func recentDays(before today: LocalDay) -> ClosedRange<LocalDay> {
-        today.advanced(by: -13 * 7)...today.advanced(by: -1)
-    }
-
     private static func days(_ count: Int, endingOn today: LocalDay) -> [ClosedRange<LocalDay>] {
         (0..<count).reversed().map { daysBack in
             let day = today.advanced(by: -daysBack)

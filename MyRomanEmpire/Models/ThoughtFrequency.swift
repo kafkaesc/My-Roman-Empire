@@ -1,5 +1,5 @@
 //
-//  HowOften.swift
+//  ThoughtFrequency.swift
 //  MyRomanEmpire
 //
 
@@ -13,7 +13,7 @@ import Foundation
 /// matches the bars.
 ///
 /// Nonisolated, so Trends can do its math off the main actor.
-nonisolated struct HowOften {
+nonisolated struct ThoughtFrequency {
     struct Bar {
         let days: ClosedRange<LocalDay>
         /// Each topic's thoughts a day, in the order the topics were given,
@@ -36,7 +36,7 @@ nonisolated struct HowOften {
 
     /// Below this many thoughts in the earlier days, the change is given in
     /// thoughts, since a percent overstates small changes: 2 to 4 is +100%.
-    static let fewThoughts = 20
+    static let minimumThoughtsForPercent = 20
 
     let bars: [Bar]
     /// Thoughts a day over the range's finished days, for all the topics
@@ -82,8 +82,10 @@ nonisolated struct HowOften {
         }
         let earlier = topics.thoughts(on: earlierDays)
         let difference = topics.thoughts(on: days) - earlier
-        // Checked apart from `fewThoughts` so that it can't divide by zero
-        guard earlier >= fewThoughts, earlier > 0 else { return .thoughts(difference) }
+        // Checked apart from `minimumThoughtsForPercent` so that it can't divide by zero
+        guard earlier >= minimumThoughtsForPercent, earlier > 0 else {
+            return .thoughts(difference)
+        }
         return .percent(Int((Double(difference) / Double(earlier) * 100).rounded()))
     }
 }

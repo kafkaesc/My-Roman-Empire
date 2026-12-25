@@ -1,5 +1,5 @@
 //
-//  HowOftenTests.swift
+//  ThoughtFrequencyTests.swift
 //  MyRomanEmpireTests
 //
 
@@ -10,7 +10,7 @@ import Testing
 
 /// Today is Wednesday, December 16, 2026 throughout, so W's finished days are
 /// Dec 10–15 and the earlier days it compares with are Dec 4–9.
-struct HowOftenTests {
+struct ThoughtFrequencyTests {
     // MARK: - Bars
 
     @Test("W bars hold each day's count for each topic")
@@ -19,11 +19,11 @@ struct HowOftenTests {
             addedOn: "2026-12-01", thoughts: ["2026-12-10": 2, "2026-12-12": 1, "2026-12-16": 3])
         let second = try topic(addedOn: "2026-12-01", thoughts: ["2026-12-12": 4])
 
-        let howOften = HowOften(range: .week, topics: [first, second], today: try today())
+        let frequency = ThoughtFrequency(range: .week, topics: [first, second], today: try today())
 
         // Dec 10 to 16, each with both topics' counts.
         let expected: [[Double]] = [[2, 0], [0, 0], [1, 4], [0, 0], [0, 0], [0, 0], [3, 0]]
-        #expect(howOften.bars.map(\.values) == expected)
+        #expect(frequency.bars.map(\.values) == expected)
     }
 
     @Test("6M bars hold thoughts a day, with this week so far")
@@ -32,8 +32,9 @@ struct HowOftenTests {
             addedOn: "2026-06-01",
             thoughts: ["2026-12-06": 14, "2026-12-13": 1, "2026-12-16": 3])
 
-        let bars = HowOften(range: .sixMonths, topics: [topic], today: try today(), firstWeekday: 1)
-            .bars
+        let bars = ThoughtFrequency(
+            range: .sixMonths, topics: [topic], today: try today(), firstWeekday: 1
+        ).bars
 
         #expect(bars.dropLast().last?.values == [2])  // Dec 6–12: 14 thoughts in 7 days
         #expect(bars.last?.values == [1])  // Dec 13–16: 4 thoughts in 4 days, today too
@@ -46,7 +47,9 @@ struct HowOftenTests {
     func barsFromFirstDay(range: TrendRange) throws {
         let topic = try topic(addedOn: "2026-12-15", thoughts: ["2026-12-15": 2, "2026-12-16": 4])
 
-        let bars = HowOften(range: range, topics: [topic], today: try today(), firstWeekday: 1).bars
+        let bars = ThoughtFrequency(
+            range: range, topics: [topic], today: try today(), firstWeekday: 1
+        ).bars
 
         #expect(bars.last?.values == [3])  // 6 thoughts on Dec 15 and 16
         #expect(bars.dropLast().allSatisfy { $0.values == [0] })
@@ -57,7 +60,7 @@ struct HowOftenTests {
         let older = try topic(addedOn: "2026-06-01", thoughts: ["2026-12-13": 4])
         let newer = try topic(addedOn: "2026-12-15", thoughts: ["2026-12-15": 2, "2026-12-16": 4])
 
-        let bars = HowOften(
+        let bars = ThoughtFrequency(
             range: .sixMonths, topics: [older, newer], today: try today(), firstWeekday: 1
         ).bars
 
@@ -77,10 +80,10 @@ struct HowOftenTests {
                 "2026-12-15": 2, "2026-12-16": 10,
             ])
 
-        let howOften = HowOften(range: .week, topics: [topic], today: try today())
+        let frequency = ThoughtFrequency(range: .week, topics: [topic], today: try today())
 
-        #expect(howOften.average == 2)
-        #expect(howOften.bars.last?.values == [10])
+        #expect(frequency.average == 2)
+        #expect(frequency.bars.last?.values == [10])
     }
 
     @Test("The average counts days from when the first topic was added")
@@ -90,29 +93,29 @@ struct HowOftenTests {
         let newer = try topic(
             addedOn: "2026-12-14", thoughts: ["2026-12-14": 3, "2026-12-15": 3, "2026-12-16": 5])
 
-        let howOften = HowOften(range: .week, topics: [older, newer], today: try today())
+        let frequency = ThoughtFrequency(range: .week, topics: [older, newer], today: try today())
 
-        #expect(howOften.average == 3)  // 9 thoughts on Dec 13–15
+        #expect(frequency.average == 3)  // 9 thoughts on Dec 13–15
     }
 
     @Test("There's no average until a topic has a finished day")
     func noAverageOnFirstDay() throws {
         let topic = try topic(addedOn: "2026-12-16", thoughts: ["2026-12-16": 3])
 
-        let howOften = HowOften(range: .week, topics: [topic], today: try today())
+        let frequency = ThoughtFrequency(range: .week, topics: [topic], today: try today())
 
-        #expect(howOften.average == nil)
-        #expect(howOften.bars.last?.values == [3])
+        #expect(frequency.average == nil)
+        #expect(frequency.bars.last?.values == [3])
     }
 
     @Test("With no topics, there are empty bars and nothing to compare")
     func noTopics() throws {
-        let howOften = HowOften(range: .week, topics: [], today: try today())
+        let frequency = ThoughtFrequency(range: .week, topics: [], today: try today())
 
-        #expect(howOften.bars.count == 7)
-        #expect(howOften.bars.allSatisfy { $0.values.isEmpty })
-        #expect(howOften.average == nil)
-        #expect(howOften.change == .notEnoughHistory)
+        #expect(frequency.bars.count == 7)
+        #expect(frequency.bars.allSatisfy { $0.values.isEmpty })
+        #expect(frequency.average == nil)
+        #expect(frequency.change == .notEnoughHistory)
     }
 
     // MARK: - Change
@@ -120,7 +123,7 @@ struct HowOftenTests {
     @Test(
         "Compares with the same number of days just before, leaving out today",
         arguments: [
-            (3, 8, HowOften.Change.thoughts(5)),
+            (3, 8, ThoughtFrequency.Change.thoughts(5)),
             (8, 3, .thoughts(-5)),
             (0, 5, .thoughts(5)),  // None before
             (19, 38, .thoughts(19)),  // Still few enough for thoughts
@@ -130,12 +133,14 @@ struct HowOftenTests {
             (30, 31, .percent(3)),
         ]
     )
-    func change(earlier: Int, now: Int, expected: HowOften.Change) throws {
+    func change(earlier: Int, now: Int, expected: ThoughtFrequency.Change) throws {
         let topic = try topic(
             addedOn: "2026-12-04",
             thoughts: ["2026-12-04": earlier, "2026-12-10": now, "2026-12-16": 50])
 
-        #expect(HowOften(range: .week, topics: [topic], today: try today()).change == expected)
+        let frequency = ThoughtFrequency(range: .week, topics: [topic], today: try today())
+
+        #expect(frequency.change == expected)
     }
 
     @Test("There's not enough history when a topic began after the earlier days did")
@@ -143,28 +148,29 @@ struct HowOftenTests {
         let covered = try topic(addedOn: "2026-12-04", thoughts: ["2026-12-10": 5])
         let newer = try topic(addedOn: "2026-12-05", thoughts: ["2026-12-10": 5])
 
-        let howOften = HowOften(range: .week, topics: [covered, newer], today: try today())
+        let frequency = ThoughtFrequency(
+            range: .week, topics: [covered, newer], today: try today())
 
-        #expect(howOften.change == .notEnoughHistory)
+        #expect(frequency.change == .notEnoughHistory)
     }
 
     @Test(
         "6M compares its 178 finished days with the 178 before them",
         arguments: [
-            ("2025-12-25", HowOften.Change.percent(50)),
+            ("2025-12-25", ThoughtFrequency.Change.percent(50)),
             ("2025-12-26", .notEnoughHistory),
         ]
     )
-    func sixMonthChange(addedOn firstDay: String, expected: HowOften.Change) throws {
+    func sixMonthChange(addedOn firstDay: String, expected: ThoughtFrequency.Change) throws {
         // The range starts on Sunday, Jun 21, so the earlier days are
         // Dec 25, 2025 to Jun 20, 2026.
         let topic = try topic(
             addedOn: firstDay, thoughts: ["2025-12-26": 30, "2026-06-21": 45])
 
-        let howOften = HowOften(
+        let frequency = ThoughtFrequency(
             range: .sixMonths, topics: [topic], today: try today(), firstWeekday: 1)
 
-        #expect(howOften.change == expected)
+        #expect(frequency.change == expected)
     }
 
     // MARK: - Helpers
