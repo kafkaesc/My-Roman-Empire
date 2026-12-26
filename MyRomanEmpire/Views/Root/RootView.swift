@@ -13,7 +13,7 @@ import UIKit
 /// In landscape on iPhone, the bar runs down the side away from the Dynamic
 /// Island, mostly in the margin iOS keeps clear there to match the island's.
 /// Turning the phone around moves it to the other side, so it suits
-/// right- and left-handed users.
+/// right- and left-handed users. See `PageBarPlacement`.
 ///
 /// While the home page has a card open or is in edit mode, the pages stay
 /// put, so a sideways drag mid-edit can't slide away. Swiping is also off
@@ -46,35 +46,12 @@ struct RootView: View {
         return isSettingsScreenOpen && settledPage == .settings
     }
 
-    /// The edge the page bar runs along. In landscape it's the side away
-    /// from the Dynamic Island, which is at the top of the phone.
-    private var barEdge: Edge {
-        guard verticalSizeClass == .compact else { return .bottom }
-        // Turned with its top to the left, the phone's interface is
-        // `landscapeRight`.
-        let isBarOnLeft = interfaceOrientation != .landscapeRight
-        if isBarOnLeft == (layoutDirection == .leftToRight) { return .leading }
-        return .trailing
-    }
-
-    /// The room the pages leave on their leading or trailing side: the
-    /// screen's margin there, or a side bar's depth if it reaches farther.
-    private func room(on edge: Edge, in insets: EdgeInsets) -> CGFloat {
-        let margin = edge == .leading ? insets.leading : insets.trailing
-        guard barEdge == edge else { return margin }
-        return max(margin, PageBar.depth)
-    }
-
-    /// How far the page bar reaches up from the bottom of the safe area, or 0
-    /// when it runs down a side.
-    private var bottomBarDepth: CGFloat {
-        if barEdge == .bottom { return PageBar.depth }
-        return 0
-    }
-
-    private var sideBarAlignment: Alignment {
-        if barEdge == .trailing { return .trailing }
-        return .leading
+    private var barPlacement: PageBarPlacement {
+        PageBarPlacement(
+            isCompact: verticalSizeClass == .compact,
+            interfaceOrientation: interfaceOrientation,
+            layoutDirection: layoutDirection
+        )
     }
 
     var body: some View {
@@ -111,8 +88,8 @@ struct RootView: View {
                         // The side margins, widened for a side bar, are kept
                         // inside each page, so the pages stay as wide as the
                         // scroll view, which paging assumes.
-                        .padding(.leading, room(on: .leading, in: insets))
-                        .padding(.trailing, room(on: .trailing, in: insets))
+                        .padding(.leading, barPlacement.room(on: .leading, in: insets))
+                        .padding(.trailing, barPlacement.room(on: .trailing, in: insets))
                         // Not `containerRelativeFrame`, which resized the
                         // pages a pass late, so turning the phone showed
                         // another page or blank space for most of the turn.
@@ -142,7 +119,7 @@ struct RootView: View {
             pagePosition.scrollTo(id: settledPage)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if barEdge == .bottom { pageBar }
+            if barPlacement.edge == .bottom { pageBar }
         }
         // Edge to edge, so the pages beside the one in view sit fully off
         // screen. Inside the margins, it drew into them, showing the next page
@@ -153,9 +130,12 @@ struct RootView: View {
         // full-screen frame, since with the overlay's alignment, it stopped
         // short of the right edge by the margin there.
         .overlay {
-            if barEdge != .bottom {
+            if barPlacement.edge != .bottom {
                 pageBar
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: sideBarAlignment)
+                    .frame(
+                        maxWidth: .infinity, maxHeight: .infinity,
+                        alignment: barPlacement.sideAlignment
+                    )
                     .ignoresSafeArea()
             }
         }
@@ -170,7 +150,7 @@ struct RootView: View {
                     pagePosition.scrollTo(id: page)
                 }
             ),
-            edge: barEdge,
+            edge: barPlacement.edge,
             isEnabled: !isNavigationLocked
         )
     }
@@ -191,7 +171,8 @@ struct RootView: View {
         case .home:
             HomeView(isNavigationLocked: $isNavigationLocked)
         case .settings:
-            SettingsPage(isScreenOpen: $isSettingsScreenOpen, bottomBarDepth: bottomBarDepth)
+            SettingsPage(
+                isScreenOpen: $isSettingsScreenOpen, bottomBarDepth: barPlacement.bottomDepth)
         }
     }
 }
