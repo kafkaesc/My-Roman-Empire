@@ -104,7 +104,7 @@ struct TopicEditor: View {
         } label: {
             Text(draft.emoji)
                 .emojiFont(size: density.emojiSize)
-                .background { pulseRing }
+                .background { PulseRing(emojiSize: density.emojiSize, trigger: isPulseDue) }
                 .opacity(isChoosingEmoji ? 0 : 1)
         }
         .buttonStyle(.plain)
@@ -118,45 +118,6 @@ struct TopicEditor: View {
         }
         .accessibilityLabel("Emoji, \(draft.emoji)")
         .accessibilityHint("Chooses a different emoji")
-    }
-
-    /// A light ring that beats out from behind the emoji twice, like a
-    /// heartbeat, a few seconds after the card opens, to show the emoji can
-    /// be tapped. It's skipped if the emoji was tapped first. With Reduce
-    /// Motion it only fades in and out, without growing.
-    private var pulseRing: some View {
-        // Copied out, since the animator's closure can't read the view's
-        // properties.
-        let doesGrow = !reduceMotion
-        return Circle()
-            .fill(.tint.opacity(0.3))
-            .frame(
-                width: density.emojiSize * 1.4,
-                height: density.emojiSize * 1.4
-            )
-            .keyframeAnimator(initialValue: Pulse(), trigger: isPulseDue) { ring, pulse in
-                ring
-                    .opacity(pulse.opacity)
-                    .scaleEffect(doesGrow ? pulse.scale : 1)
-            } keyframes: { _ in
-                // Each beat grows while it fades. The ring jumps back to
-                // its starting size between beats while it's invisible.
-                KeyframeTrack(\.scale) {
-                    MoveKeyframe(0.6)
-                    LinearKeyframe(1.3, duration: 0.45, timingCurve: .easeOut)
-                    MoveKeyframe(0.6)
-                    LinearKeyframe(1.5, duration: 0.65, timingCurve: .easeOut)
-                }
-                KeyframeTrack(\.opacity) {
-                    MoveKeyframe(0)
-                    LinearKeyframe(1, duration: 0.1)
-                    LinearKeyframe(0, duration: 0.35, timingCurve: .easeIn)
-                    LinearKeyframe(1, duration: 0.1)
-                    LinearKeyframe(0, duration: 0.55, timingCurve: .easeIn)
-                }
-            }
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
     }
 
     /// Wraps to two lines like the name on a tile. A field that wraps types a
@@ -238,12 +199,6 @@ struct TopicEditor: View {
             if name != newName { draft.name = name }
         }
     }
-}
-
-/// One moment of `TopicEditor`'s pulse ring.
-private struct Pulse {
-    var scale: CGFloat = 0.6
-    var opacity: Double = 0
 }
 
 #Preview {
