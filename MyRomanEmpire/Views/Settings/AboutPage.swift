@@ -94,7 +94,7 @@ struct AboutPage: View {
         VStack(spacing: 16) {
             Text("Built by Jared Hettinger")
             HStack(spacing: 24) {
-                ForEach(Profile.allCases) { profile in
+                ForEach(BuilderLink.allCases) { profile in
                     profileLink(profile)
                 }
             }
@@ -104,7 +104,7 @@ struct AboutPage: View {
     }
 
     @ViewBuilder
-    private func profileLink(_ profile: Profile) -> some View {
+    private func profileLink(_ profile: BuilderLink) -> some View {
         if let url = URL(string: profile.address) {
             Link(destination: url) {
                 // The logos are templates in the asset catalog, so
@@ -126,7 +126,7 @@ struct AboutPage: View {
 }
 
 /// The places to find the app's builder, in the order their links show.
-private enum Profile: CaseIterable, Identifiable {
+private enum BuilderLink: CaseIterable, Identifiable {
     case gitHub
     case instagram
     case x
