@@ -3,8 +3,6 @@
 //  MyRomanEmpire
 //
 
-import CoreText
-import OSLog
 import SwiftUI
 
 /// The page titles' font, chosen in Settings.
@@ -72,7 +70,8 @@ enum TitleFont: String, CaseIterable, Identifiable {
 
     /// The font at `size`, scaling with the user's text size like `style`.
     func font(size: CGFloat, relativeTo style: Font.TextStyle) -> Font {
-        _ = Self.isEveryFontRegistered
+        // Registers the bundled fonts, on first use.
+        _ = BundledFonts.isEveryFontRegistered
         return .custom(postScriptName, size: size, relativeTo: style)
     }
 
@@ -99,7 +98,8 @@ enum TitleFont: String, CaseIterable, Identifiable {
         -> Font?
     {
         guard isUsedForText else { return nil }
-        _ = Self.isEveryFontRegistered
+        // Registers the bundled fonts, on first use.
+        _ = BundledFonts.isEveryFontRegistered
         let name = Self.lexendName(for: weight ?? style.weight, isBoldTextOn: isBoldTextOn)
         return .custom(name, size: style.size, relativeTo: style)
     }
@@ -112,36 +112,6 @@ enum TitleFont: String, CaseIterable, Identifiable {
         case .medium, .semibold: isBoldTextOn ? "Lexend-Bold" : "Lexend-SemiBold"
         default: isBoldTextOn ? "Lexend-SemiBold" : "Lexend-Regular"
         }
-    }
-
-    // MARK: - Registering
-
-    private static let fileNames = [
-        "Cinzel-Bold", "Forum-Regular", "Lexend-Bold", "Lexend-Regular", "Lexend-SemiBold",
-    ]
-
-    /// Whether the bundled fonts registered with iOS. They register on first
-    /// use, so previews and tests have them as well as the app.
-    private static let isEveryFontRegistered = registerAll()
-
-    private static func registerAll() -> Bool {
-        var isEveryFontRegistered = true
-        for fileName in fileNames {
-            guard let url = Bundle.main.url(forResource: fileName, withExtension: "ttf") else {
-                Logger.resources.error("Couldn't find the \(fileName) font file")
-                isEveryFontRegistered = false
-                continue
-            }
-            var error: Unmanaged<CFError>?
-            if !CTFontManagerRegisterFontsForURL(url as CFURL, .process, &error) {
-                let reason =
-                    error.map { ($0.takeRetainedValue() as Error).localizedDescription }
-                    ?? "no reason given"
-                Logger.resources.error("Couldn't register the \(fileName) font: \(reason)")
-                isEveryFontRegistered = false
-            }
-        }
-        return isEveryFontRegistered
     }
 }
 
