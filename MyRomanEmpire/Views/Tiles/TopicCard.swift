@@ -1,5 +1,5 @@
 //
-//  TopicEditor.swift
+//  TopicCard.swift
 //  MyRomanEmpire
 //
 
@@ -13,7 +13,7 @@ import SwiftUI
 ///
 /// A new card grows out of the Add Topic button, and an existing topic's card
 /// out of its tile, sharing `morphID` with that view's background.
-struct TopicEditor: View {
+struct TopicCard: View {
     @Binding var draft: TopicDraft
     var isNameFocused: FocusState<Bool>.Binding
     let namespace: Namespace.ID
@@ -206,7 +206,7 @@ struct TopicEditor: View {
     @Previewable @FocusState var isNameFocused: Bool
     @Previewable @Namespace var namespace
 
-    TopicEditor(
+    TopicCard(
         draft: $draft,
         isNameFocused: $isNameFocused,
         namespace: namespace,

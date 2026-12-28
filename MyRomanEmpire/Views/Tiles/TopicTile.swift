@@ -10,7 +10,7 @@ import SwiftUI
 ///
 /// Tap logs a thought. Long-press enters edit mode, where delete (X) and edit
 /// (pencil) buttons slide down into every tile. Tapping a tile in edit mode
-/// opens its editor.
+/// opens its card.
 struct TopicTile: View {
     let topic: Topic
     let isEditing: Bool

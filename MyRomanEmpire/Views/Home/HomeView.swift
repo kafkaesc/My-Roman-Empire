@@ -20,23 +20,14 @@ struct HomeView: View {
     @Environment(LocationProvider.self) private var location
     @Query(sort: \Topic.sortOrder) private var topics: [Topic]
 
-    @State private var topicPendingDeletion: Topic?
-    /// Edit mode, entered by long-pressing any tile:
-    /// every tile shows delete and edit buttons.
-    @State private var isEditing = false
-    /// The topic being created or edited in its card. Only one card is open
-    /// at a time, and the other tiles are dimmed until it closes.
-    @State private var draft: TopicDraft?
-    @State private var isChoosingEmoji = false
+    /// Edit mode, the topic card, and deleting, which change only through
+    /// its steps. This view animates them.
+    @State private var model = HomeModel()
     @FocusState private var isNameFocused: Bool
     /// For morphing the Add Topic button into a new card, a tile into its
     /// card, and the card's emoji into the emoji picker, and for sliding the
     /// bottom button between the grid and below it.
     @Namespace private var morphNamespace
-    /// Shared by the Add Topic button's background and a new card's, so one
-    /// grows into the other. Replaced when a new topic is saved, so the saved
-    /// card becomes a tile instead of shrinking back into the button.
-    @State private var addButtonMorphID = UUID()
     /// Where the top of the keyboard will be, in screen points, or `nil` when
     /// it's hidden. Set as the keyboard starts to move.
     @State private var keyboardTop: CGFloat?
@@ -45,9 +36,6 @@ struct HomeView: View {
     /// change as the tiles lift.
     @State private var tilesTop: CGFloat = 0
     @State private var cardBottom: CGFloat = 0
-    /// Whether a discarded new card is shrinking back into the Add Topic
-    /// button. The card closes once it has.
-    @State private var isShrinkingCard = false
     /// The open card's size.
     @State private var cardSize = CGSize.zero
     /// The Add Topic button's size, kept from before the card opened, for
@@ -56,10 +44,6 @@ struct HomeView: View {
     /// The card's size when it started shrinking, which its box shrinks
     /// from.
     @State private var shrinkStartSize = CGSize.zero
-    /// A topic being deleted. Its tile, or its open card, slides away while
-    /// keeping its spot, and the topic is deleted once it's gone.
-    @State private var departingTopic: Topic?
-    @State private var saveFailure: SaveFailure?
 
     /// The open card appears at full strength in the shape of what it grows
     /// out of, so the growth shows from the first frame. Fading it in would
@@ -81,25 +65,23 @@ struct HomeView: View {
     /// nothing more. With Reduce Motion nothing grows, so it fades in.
     private var cardInsertion: AnyTransition {
         if reduceMotion { return .opacity }
-        if draft?.isNew == true { return AddTopicButton.cardInsertion }
+        if model.draft?.isNew == true { return AddTopicButton.cardInsertion }
         return .identity
     }
-
-    private var isCardOpen: Bool { draft != nil }
 
     private var layout: HomeLayout {
         HomeLayout(
             topicCount: topics.count,
             isCompact: verticalSizeClass == .compact,
-            isEditing: isEditing,
+            isEditing: model.isEditing,
             card: openCard,
-            isCardShrinking: isShrinkingCard,
-            isTopicDeparting: departingTopic != nil
+            isCardShrinking: model.isCardShrinking,
+            isTopicDeparting: model.isTopicDeparting
         )
     }
 
     private var openCard: HomeLayout.Card? {
-        guard let draft else { return nil }
+        guard let draft = model.draft else { return nil }
         return draft.isNew ? .new : .existing
     }
 
@@ -109,10 +91,10 @@ struct HomeView: View {
     ///
     /// Matched geometry only pairs IDs of the same type, so every morph ID is
     /// an `AnyHashable`, including the button's and the tiles'.
-    private var editorMorphID: AnyHashable {
+    private var cardMorphID: AnyHashable {
         if reduceMotion { return AnyHashable("noMorph") }
-        if let topic = draft?.topic { return AnyHashable(topic.persistentModelID) }
-        return AnyHashable(addButtonMorphID)
+        if let topic = model.draft?.topic { return AnyHashable(topic.persistentModelID) }
+        return AnyHashable(model.addButtonMorphID)
     }
 
     var body: some View {
@@ -121,7 +103,7 @@ struct HomeView: View {
                 VStack(spacing: 0) {
                     PageTitle("My Roman Empire")
 
-                    if topics.isEmpty && !isCardOpen {
+                    if topics.isEmpty && !model.isCardOpen {
                         Spacer()
                         EmptyHomeView()
                             // Fades in even after a discarded card shrinks
@@ -153,11 +135,11 @@ struct HomeView: View {
                 }
                 // Opening or closing a card slides the tiles, morphs the
                 // card, and dims or brightens the other tiles together.
-                .animation(Motion.morph, value: isCardOpen)
+                .animation(Motion.morph, value: model.isCardOpen)
                 // Moves with the keyboard's animation, and with this one as
                 // a card opens or closes.
                 .offset(y: -cardLift(in: proxy).amount)
-                .animation(Motion.morph, value: isCardOpen)
+                .animation(Motion.morph, value: model.isCardOpen)
             }
             .scrollBounceBehavior(.basedOnSize)
             .ignoresSafeArea(.keyboard)
@@ -167,43 +149,37 @@ struct HomeView: View {
         // in one motion.
         .ignoresSafeArea(.keyboard)
         .overlay {
-            if isChoosingEmoji, let draft {
+            if model.isChoosingEmoji, let draft = model.draft {
                 EmojiPicker(
                     selection: draft.emoji,
                     namespace: morphNamespace,
-                    onSelect: { emoji in
-                        self.draft?.emoji = emoji
-                        isChoosingEmoji = false
-                    },
-                    onDismiss: { isChoosingEmoji = false }
+                    onSelect: { emoji in model.selectEmoji(emoji) },
+                    onDismiss: { model.dismissEmojiPicker() }
                 )
                 .transition(.opacity)
             }
         }
-        .animation(Motion.reveal, value: isChoosingEmoji)
+        .animation(Motion.reveal, value: model.isChoosingEmoji)
         .trackKeyboardTop($keyboardTop, animation: Motion.morph)
-        .sensoryFeedback(.impact(weight: .medium), trigger: isEditing) { _, editing in editing }
+        .sensoryFeedback(.impact(weight: .medium), trigger: model.isEditing) { _, editing in
+            editing
+        }
         .onChange(of: topics.isEmpty) { _, isEmpty in
-            if isEmpty { isEditing = false }
+            if isEmpty { model.endEditing() }
         }
         .task {
             // Load the emoji list now, so the picker doesn't pause to load
             // it the first time it opens.
             _ = EmojiCatalog.bundled
         }
-        .onChange(of: isCardOpen) { _, isOpen in
-            if !isOpen { isChoosingEmoji = false }
-        }
-        .onChange(of: isCardOpen || isEditing, initial: true) { _, isLocked in
+        .onChange(of: model.isCardOpen || model.isEditing, initial: true) { _, isLocked in
             isNavigationLocked = isLocked
         }
         .onChange(of: scenePhase) { _, phase in
-            // Keep an open card, and the edit mode it's part of, so
-            // switching apps briefly doesn't lose what was typed.
-            if phase == .background && !isCardOpen { isEditing = false }
+            if phase == .background { model.enterBackground() }
         }
-        .deleteTopicAlert(for: $topicPendingDeletion, onDelete: delete)
-        .saveFailureAlert(for: $saveFailure)
+        .deleteTopicAlert(for: $model.topicPendingDeletion, onDelete: delete)
+        .saveFailureAlert(for: $model.saveFailure)
     }
 
     /// A deleted tile slides `departureDistance` to the right as it leaves.
@@ -218,29 +194,29 @@ struct HomeView: View {
             )
         ) {
             ForEach(topics) { topic in
-                if draft?.topic == topic {
-                    editor(departureDistance: departureDistance)
+                if model.draft?.topic == topic {
+                    topicCard(departureDistance: departureDistance)
                 } else {
                     TopicTile(
                         topic: topic,
-                        isEditing: isEditing,
+                        isEditing: model.isEditing,
                         namespace: morphNamespace,
                         onLogThought: { logThought(about: topic) },
-                        onStartEditing: { isEditing = true },
-                        onEdit: { draft = TopicDraft(editing: topic) },
-                        onDelete: { topicPendingDeletion = topic }
+                        onStartEditing: { model.startEditing() },
+                        onEdit: { model.openCard(for: topic) },
+                        onDelete: { model.topicPendingDeletion = topic }
                     )
                     .opacity(layout.areTilesDimmed ? 0.4 : 1)
-                    .departing(departingTopic == topic, by: departureDistance)
+                    .departing(model.departingTopic == topic, by: departureDistance)
                     // A tap on a dimmed tile falls through to
                     // the background, the same as tapping outside.
-                    .allowsHitTesting(!isCardOpen && departingTopic == nil)
-                    .disabled(isCardOpen)
+                    .allowsHitTesting(!model.isCardOpen && !model.isTopicDeparting)
+                    .disabled(model.isCardOpen)
                     .transition(Motion.quickFadeOut)
                 }
             }
-            if draft?.isNew == true {
-                editor(departureDistance: departureDistance)
+            if model.draft?.isNew == true {
+                topicCard(departureDistance: departureDistance)
             } else if layout.isBottomButtonInGrid {
                 movableBottomButton
             }
@@ -270,17 +246,14 @@ struct HomeView: View {
     private var movableBottomButton: some View {
         HomeBottomButton(
             kind: layout.bottomButton,
-            addTopicMorphID: AnyHashable(addButtonMorphID),
+            addTopicMorphID: AnyHashable(model.addButtonMorphID),
             namespace: morphNamespace,
-            onDone: {
-                draft = nil
-                isEditing = false
-            },
-            onAddTopic: { draft = TopicDraft() },
+            onDone: { model.done() },
+            onAddTopic: { model.openNewCard() },
             onAddTopicSizeChange: { size in
                 // Partway through growing into a card, it can report once
                 // more.
-                guard !isCardOpen else { return }
+                guard !model.isCardOpen else { return }
                 addButtonSize = size
             }
         )
@@ -290,23 +263,24 @@ struct HomeView: View {
         .transition(.opacity.animation(.linear(duration: 0)))
     }
 
-    /// The open card. It writes to `draft` only while the card is open, so a
-    /// late edit during its closing animation can't bring it back.
-    private func editor(departureDistance: CGFloat) -> some View {
-        TopicEditor(
+    /// The open card. Its edits go through `HomeModel.update(_:)`, which
+    /// takes them only while the card is open, so a late edit during its
+    /// closing animation can't bring it back.
+    private func topicCard(departureDistance: CGFloat) -> some View {
+        TopicCard(
             draft: Binding(
-                get: { draft ?? TopicDraft() },
-                set: { if draft != nil { draft = $0 } }
+                get: { model.draft ?? TopicDraft() },
+                set: { model.update($0) }
             ),
             isNameFocused: $isNameFocused,
             namespace: morphNamespace,
-            morphID: editorMorphID,
-            isChoosingEmoji: isChoosingEmoji,
-            isShrinking: isShrinkingCard,
-            onChooseEmoji: { isChoosingEmoji = true },
-            onSave: saveDraft,
-            onDiscard: discardDraft,
-            onDelete: { topicPendingDeletion = draft?.topic }
+            morphID: cardMorphID,
+            isChoosingEmoji: model.isChoosingEmoji,
+            isShrinking: model.isCardShrinking,
+            onChooseEmoji: { model.chooseEmoji() },
+            onSave: saveCard,
+            onDiscard: discardCard,
+            onDelete: { model.topicPendingDeletion = model.draft?.topic }
         )
         .onGeometryChange(for: CGFloat.self) { geometry in
             geometry.frame(in: .global).maxY
@@ -319,21 +293,21 @@ struct HomeView: View {
             cardSize = size
         }
         .shrinkingIntoAddTopicButton(
-            isShrinkingCard,
+            model.isCardShrinking,
             from: shrinkStartSize,
             to: addButtonSize ?? shrinkStartSize
         )
-        .departing(departingTopic != nil && draft?.topic == departingTopic, by: departureDistance)
+        .departing(model.isCardDeparting, by: departureDistance)
         .transition(cardTransition)
     }
 
     private func cardLift(in proxy: GeometryProxy) -> CardLift {
         let page = proxy.frame(in: .global)
         return CardLift(
-            isCardOpen: isCardOpen,
-            isCardShrinking: isShrinkingCard,
-            isTopicDeparting: departingTopic != nil,
-            isChoosingEmoji: isChoosingEmoji,
+            isCardOpen: model.isCardOpen,
+            isCardShrinking: model.isCardShrinking,
+            isTopicDeparting: model.isTopicDeparting,
+            isChoosingEmoji: model.isChoosingEmoji,
             pageTop: page.minY,
             pageBottom: page.maxY,
             keyboardTop: keyboardTop,
@@ -341,19 +315,11 @@ struct HomeView: View {
         )
     }
 
-    /// Tapping outside an existing topic's card throws away its changes.
-    /// Outside a new topic's card, it only hides the keyboard, so a stray tap
-    /// doesn't lose a typed name. With no card open, it ends edit mode.
+    /// Outside a new topic's card, a tap hides the keyboard. What else it
+    /// does is up to `HomeModel.tapOutside()`.
     private func tapOutside() {
-        guard let draft else {
-            isEditing = false
-            return
-        }
-        if draft.isNew {
-            isNameFocused = false
-        } else {
-            self.draft = nil
-        }
+        if model.draft?.isNew == true { isNameFocused = false }
+        model.tapOutside()
     }
 
     /// Closes the card without saving it. A new card shrinks back into the
@@ -366,38 +332,36 @@ struct HomeView: View {
     /// `shrinkingIntoAddTopicButton(_:from:to:)`. Once the box is an exact
     /// copy of the button, the card closes and the button comes back in the
     /// same frame, with nothing animated, so the swap can't be seen.
-    private func discardDraft() {
-        guard draft?.isNew == true, !reduceMotion, addButtonSize != nil else {
-            draft = nil
+    private func discardCard() {
+        guard model.draft?.isNew == true, !reduceMotion, addButtonSize != nil else {
+            model.closeCard()
             return
         }
-        guard !isShrinkingCard else { return }
+        // Once only, so a second tap's completion can't close the card
+        // before it has shrunk.
+        guard !model.isCardShrinking else { return }
         shrinkStartSize = cardSize
         isNameFocused = false
         withAnimation(Motion.morph, completionCriteria: .removed) {
-            isShrinkingCard = true
+            model.startShrinkingCard()
         } completion: {
             var transaction = Transaction()
             transaction.disablesAnimations = true
             withTransaction(transaction) {
-                draft = nil
-                isShrinkingCard = false
+                model.finishShrinkingCard()
             }
         }
     }
 
     /// Saves the card and closes it. If it can't be saved, the card stays
     /// open, with its changes, and an alert says so.
-    private func saveDraft() {
-        guard let draft, draft.canSave else { return }
+    private func saveCard() {
         do {
             try withAnimation {
-                try TopicStore(context: modelContext).save(draft)
-                self.draft = nil
-                if draft.isNew { addButtonMorphID = UUID() }
+                try model.saveCard(in: modelContext)
             }
         } catch {
-            saveFailure = .topic
+            model.saveFailure = .topic
         }
     }
 
@@ -410,7 +374,7 @@ struct HomeView: View {
             // While the app stays open, swap in a fix taken closer to the tap.
             Task { await logger.refineLocation(of: event) }
         } catch {
-            saveFailure = .thought(topicName: topic.name)
+            model.saveFailure = .thought(topicName: topic.name)
         }
     }
 
@@ -423,20 +387,15 @@ struct HomeView: View {
     /// place otherwise. If it can't be deleted, it slides back and an alert
     /// says so.
     private func delete(_ topic: Topic) {
-        guard departingTopic == nil else { return }
-        if draft?.topic == topic { isNameFocused = false }
-        let topicName = topic.name
+        // One at a time, so a second delete's completion can't cut the first
+        // one's slide short.
+        guard !model.isTopicDeparting else { return }
+        if model.draft?.topic == topic { isNameFocused = false }
         withAnimation(Motion.depart, completionCriteria: .logicallyComplete) {
-            departingTopic = topic
+            model.startDeparture(of: topic)
         } completion: {
             withAnimation(Motion.reflow) {
-                do {
-                    try TopicStore(context: modelContext).delete(topic)
-                    if draft?.topic == topic { draft = nil }
-                } catch {
-                    saveFailure = .deletion(topicName: topicName)
-                }
-                departingTopic = nil
+                model.finishDeparture(in: modelContext)
             }
         }
     }
