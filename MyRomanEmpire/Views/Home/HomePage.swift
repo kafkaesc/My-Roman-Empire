@@ -1,5 +1,5 @@
 //
-//  HomeView.swift
+//  HomePage.swift
 //  MyRomanEmpire
 //
 
@@ -9,7 +9,7 @@ import SwiftUI
 /// The Home page: a tile for each topic, where a tap logs a thought.
 /// Topics are added, edited and deleted here too, in a card that opens in
 /// place of a tile.
-struct HomeView: View {
+struct HomePage: View {
     /// Set while a card is open or in edit mode, so the pages stay put.
     @Binding var isNavigationLocked: Bool
 
@@ -404,13 +404,13 @@ struct HomeView: View {
 // Debug only, like the sample data they use.
 #if DEBUG
 #Preview("With topics") {
-    HomeView(isNavigationLocked: .constant(false))
+    HomePage(isNavigationLocked: .constant(false))
         .environment(LocationProvider())
         .modelContainer(.preview(withSampleData: true))
 }
 
 #Preview("Empty") {
-    HomeView(isNavigationLocked: .constant(false))
+    HomePage(isNavigationLocked: .constant(false))
         .environment(LocationProvider())
         .modelContainer(.preview(withSampleData: false))
 }

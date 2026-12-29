@@ -12,7 +12,7 @@ import SwiftData
 /// the states it makes sense in, so a late or repeated tap can't leave the
 /// page half open or half closed.
 ///
-/// It decides what changes, and `HomeView` decides how each change animates.
+/// It decides what changes, and `HomePage` decides how each change animates.
 /// Kept apart so the rules can be tested without drawing anything.
 @Observable
 final class HomeModel {

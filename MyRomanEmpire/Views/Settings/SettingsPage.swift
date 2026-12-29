@@ -33,9 +33,9 @@ struct SettingsPage: View {
             .navigationDestination(for: SettingsScreen.self) { screen in
                 switch screen {
                 case .about:
-                    AboutPage()
+                    AboutScreen()
                 case .font:
-                    FontSettingsPage()
+                    FontScreen()
                 }
             }
         }

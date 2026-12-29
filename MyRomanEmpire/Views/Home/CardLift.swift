@@ -7,7 +7,7 @@ import Foundation
 
 /// How far the Home page lifts its tiles so the open card sits `gap` above
 /// the keyboard, or above the bottom of the page, where the page bar starts,
-/// whichever is higher. Kept out of `HomeView` so it can be tested without
+/// whichever is higher. Kept out of `HomePage` so it can be tested without
 /// drawing anything.
 struct CardLift {
     /// Space kept between the open card and the keyboard or page bar.

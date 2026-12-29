@@ -1,5 +1,5 @@
 //
-//  AboutPage.swift
+//  AboutScreen.swift
 //  MyRomanEmpire
 //
 
@@ -7,7 +7,7 @@ import SwiftUI
 
 /// The About screen in Settings: the emblem, the app's name and version,
 /// what the app is for, credits for the bundled fonts, and who built it.
-struct AboutPage: View {
+struct AboutScreen: View {
     @Environment(\.titleFont) private var titleFont
 
     /// The version people see, with the build after it, such as "1.0 (1)".
@@ -166,6 +166,6 @@ private enum BuilderLink: CaseIterable, Identifiable {
 
 #Preview {
     NavigationStack {
-        AboutPage()
+        AboutScreen()
     }
 }

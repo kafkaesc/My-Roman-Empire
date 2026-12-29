@@ -169,7 +169,7 @@ struct RootView: View {
         case .trends:
             ComingSoonPage(title: "Trends")
         case .home:
-            HomeView(isNavigationLocked: $isNavigationLocked)
+            HomePage(isNavigationLocked: $isNavigationLocked)
         case .settings:
             SettingsPage(
                 isScreenOpen: $isSettingsScreenOpen, bottomBarDepth: barPlacement.bottomDepth)

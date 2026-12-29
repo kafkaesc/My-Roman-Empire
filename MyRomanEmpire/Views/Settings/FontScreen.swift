@@ -1,5 +1,5 @@
 //
-//  FontSettingsPage.swift
+//  FontScreen.swift
 //  MyRomanEmpire
 //
 
@@ -7,7 +7,7 @@ import SwiftUI
 
 /// The Font screen in Settings, for choosing the page titles' font, or with
 /// Lexend, all the app's text. Each choice shows its title in its own font.
-struct FontSettingsPage: View {
+struct FontScreen: View {
     /// From storage, unlike in other views, since this is where it changes.
     @AppStorage(TitleFont.storageKey) private var titleFont = TitleFont.standard
 
@@ -60,6 +60,6 @@ struct FontSettingsPage: View {
 
 #Preview {
     NavigationStack {
-        FontSettingsPage()
+        FontScreen()
     }
 }

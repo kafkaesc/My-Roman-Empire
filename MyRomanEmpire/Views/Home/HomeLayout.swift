@@ -7,7 +7,7 @@ import Foundation
 
 /// How the Home page sets out its tiles and the button below them, worked
 /// out from how many topics there are, the screen's shape, and whether a
-/// card or edit mode is open. Kept out of `HomeView` so the rules can be
+/// card or edit mode is open. Kept out of `HomePage` so the rules can be
 /// tested without drawing anything.
 struct HomeLayout {
     enum Card {
