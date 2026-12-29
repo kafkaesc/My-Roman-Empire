@@ -17,11 +17,26 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		7FAA2DCC30E37E78000C7B75 /* .gitignore */ = {isa = PBXFileReference; lastKnownFileType = text; path = .gitignore; sourceTree = "<group>"; };
+		7FAA2DCD30E37E78000C7B75 /* .swift-format */ = {isa = PBXFileReference; lastKnownFileType = text; path = ".swift-format"; sourceTree = "<group>"; };
+		7FAA2DD030E37E78000C7B75 /* AGENTS.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = AGENTS.md; sourceTree = "<group>"; };
+		7FAA2DD730E37E78000C7B75 /* CLAUDE.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CLAUDE.md; sourceTree = "<group>"; };
+		7FAA2DD830E37E78000C7B75 /* cspell.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = cspell.json; sourceTree = "<group>"; };
 		7FE1ABB730D0F7480060ADD2 /* MyRomanEmpire.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MyRomanEmpire.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7FE1ABD130D0F74B0060ADD2 /* MyRomanEmpireTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MyRomanEmpireTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		7FAA2DCF30E37E78000C7B75 /* .vscode */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = .vscode;
+			sourceTree = "<group>";
+		};
+		7FAA2DD530E37E78000C7B75 /* Branding */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Branding;
+			sourceTree = "<group>";
+		};
 		7FE1ABB930D0F7480060ADD2 /* MyRomanEmpire */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = MyRomanEmpire;
@@ -55,6 +70,13 @@
 		7FE1ABAE30D0F7480060ADD2 = {
 			isa = PBXGroup;
 			children = (
+				7FAA2DCC30E37E78000C7B75 /* .gitignore */,
+				7FAA2DCD30E37E78000C7B75 /* .swift-format */,
+				7FAA2DCF30E37E78000C7B75 /* .vscode */,
+				7FAA2DD030E37E78000C7B75 /* AGENTS.md */,
+				7FAA2DD530E37E78000C7B75 /* Branding */,
+				7FAA2DD730E37E78000C7B75 /* CLAUDE.md */,
+				7FAA2DD830E37E78000C7B75 /* cspell.json */,
 				7FE1ABB930D0F7480060ADD2 /* MyRomanEmpire */,
 				7FE1ABD230D0F74B0060ADD2 /* MyRomanEmpireTests */,
 				7FE1ABB830D0F7480060ADD2 /* Products */,
