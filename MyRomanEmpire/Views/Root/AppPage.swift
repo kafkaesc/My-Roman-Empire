@@ -8,7 +8,7 @@
 /// Nonisolated, so `ScrollPosition`, which can be used off the main actor,
 /// can identify pages by it.
 nonisolated enum AppPage: CaseIterable, Hashable, Identifiable {
-    /// How often and where topics come to mind. Coming soon.
+    /// When and how often topics come to mind.
     case trends
     /// The topic tiles, where a tap logs a thought.
     case home

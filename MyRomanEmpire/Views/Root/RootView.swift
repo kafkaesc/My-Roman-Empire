@@ -173,7 +173,7 @@ struct RootView: View {
     private func content(for page: AppPage) -> some View {
         switch page {
         case .trends:
-            ComingSoonPage(title: "Trends")
+            TrendsPage()
         case .home:
             HomePage(isNavigationLocked: $isNavigationLocked)
         case .settings:

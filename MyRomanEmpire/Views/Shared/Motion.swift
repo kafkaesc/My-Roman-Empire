@@ -21,7 +21,8 @@ enum Motion {
     static let reveal = Animation.smooth(duration: 0.35)
 
     /// Tiles moving to new spots, after rotating or to close up a deleted
-    /// tile's spot, and the pages sliding to one chosen in the page bar.
+    /// tile's spot, the pages sliding to one chosen in the page bar, and the
+    /// Trends page switching topics.
     static let reflow = Animation.smooth(duration: 0.4)
 
     /// A deleted tile or card sliding away before the others close up its
