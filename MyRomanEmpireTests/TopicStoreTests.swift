@@ -122,4 +122,71 @@ struct TopicStoreTests {
         #expect(try context.fetchCount(FetchDescriptor<ThoughtEvent>()) == 1)
         #expect(!context.hasChanges)
     }
+
+    // MARK: - Colors
+
+    @Test("A new topic gets the first color no other topic has")
+    func newTopicColor() throws {
+        context.insert(Topic(name: "Pizza", emoji: "🍕", sortOrder: 0, color: .tyrianPurple))
+        context.insert(Topic(name: "Kimchi", emoji: "🐶", sortOrder: 1, color: .egyptianBlue))
+        var draft = TopicDraft()
+        draft.name = "Tacos"
+
+        try store.save(draft)
+
+        #expect(try topicsInOrder().last?.color == .cinnabar)
+    }
+
+    @Test("A deleted topic's color goes to the next new topic")
+    func deletedColorIsFree() throws {
+        for name in ["Pizza", "Kimchi", "Tacos"] {
+            var draft = TopicDraft()
+            draft.name = name
+            try store.save(draft)
+        }
+        let kimchi = try #require(try topicsInOrder().first { $0.name == "Kimchi" })
+        #expect(kimchi.color == .cinnabar)
+
+        try store.delete(kimchi)
+        var draft = TopicDraft()
+        draft.name = "Ramen"
+        try store.save(draft)
+
+        let colors = try topicsInOrder().map(\.color)
+        #expect(colors == [.tyrianPurple, .egyptianBlue, .cinnabar])
+    }
+
+    @Test("Topics without a color get the free ones in sort order")
+    func assignMissingColors() throws {
+        context.insert(Topic(name: "Tacos", emoji: "🌮", sortOrder: 2))
+        context.insert(Topic(name: "Pizza", emoji: "🍕", sortOrder: 0))
+        context.insert(Topic(name: "Kimchi", emoji: "🐶", sortOrder: 1, color: .tyrianPurple))
+
+        try store.assignMissingColors()
+
+        let colors = try topicsInOrder().map(\.color)
+        #expect(colors == [.cinnabar, .tyrianPurple, .egyptianBlue])
+        #expect(!context.hasChanges)
+    }
+
+    @Test("A topic keeps its color when the order changes")
+    func colorsStayWithTopics() throws {
+        let pizza = Topic(name: "Pizza", emoji: "🍕", sortOrder: 0)
+        let kimchi = Topic(name: "Kimchi", emoji: "🐶", sortOrder: 1)
+        context.insert(pizza)
+        context.insert(kimchi)
+        try store.assignMissingColors()
+
+        pizza.sortOrder = 1
+        kimchi.sortOrder = 0
+        try store.assignMissingColors()
+
+        #expect(pizza.color == .tyrianPurple)
+        #expect(kimchi.color == .cinnabar)
+    }
+
+    /// Every topic, in sort order.
+    private func topicsInOrder() throws -> [Topic] {
+        try context.fetch(FetchDescriptor<Topic>(sortBy: [SortDescriptor(\.sortOrder)]))
+    }
 }

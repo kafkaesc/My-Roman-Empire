@@ -24,12 +24,13 @@ extension ModelContainer {
 }
 
 extension ModelContext {
-    /// Inserts the sample topics, in order, and their thoughts.
+    /// Inserts the sample topics and their thoughts. The topics keep their
+    /// order, and take the colors in turn.
     func insert(_ history: SampleHistory) {
         let topics = history.topics.enumerated().map { index, sample in
             Topic(
                 name: sample.name, emoji: sample.emoji, sortOrder: index,
-                createdAt: sample.createdAt)
+                color: TopicColor(rawValue: index), createdAt: sample.createdAt)
         }
         for topic in topics {
             insert(topic)

@@ -21,6 +21,7 @@ import UIKit
 /// slide to the home page, though the bar still works.
 struct RootView: View {
     @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.modelContext) private var modelContext
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     /// The font chosen in Settings, which every page reads from the
     /// environment.
@@ -72,6 +73,11 @@ struct RootView: View {
             interfaceOrientation = orientation
         }
         .launchAppearance(appearance)
+        .task {
+            // For topics saved before there were colors. If it fails, the
+            // store logs it, and the next launch tries again.
+            try? TopicStore(context: modelContext).assignMissingColors()
+        }
     }
 
     private func pages(in proxy: GeometryProxy) -> some View {

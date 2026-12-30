@@ -16,15 +16,28 @@ final class Topic {
     var emoji: String
     var sortOrder: Int
     var createdAt: Date
+    /// `color`'s raw value. `nil` for topics saved before there were colors,
+    /// until `TopicStore` gives them one.
+    private var colorSlot: Int?
 
     @Relationship(deleteRule: .cascade, inverse: \ThoughtEvent.topic)
     var events: [ThoughtEvent] = []
 
-    init(name: String, emoji: String, sortOrder: Int, createdAt: Date = .now) {
+    init(
+        name: String, emoji: String, sortOrder: Int, color: TopicColor? = nil,
+        createdAt: Date = .now
+    ) {
         self.name = name
         self.emoji = emoji
         self.sortOrder = sortOrder
+        self.colorSlot = color?.rawValue
         self.createdAt = createdAt
+    }
+
+    /// The topic's color in Trends, or `nil` until `TopicStore` gives it one.
+    var color: TopicColor? {
+        get { colorSlot.flatMap(TopicColor.init(rawValue:)) }
+        set { colorSlot = newValue?.rawValue }
     }
 
     var thoughtCount: Int { events.count }
