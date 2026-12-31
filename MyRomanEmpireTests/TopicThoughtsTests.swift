@@ -4,6 +4,7 @@
 //
 
 import Foundation
+import SwiftData
 import Testing
 
 @testable import MyRomanEmpire
@@ -57,6 +58,35 @@ struct TopicThoughtsTests {
         let topic = TopicThoughts(firstDay: try day("2026-12-16"), records: [])
 
         #expect(topic.firstDay == (try day("2026-12-16")))
+    }
+
+    @Test(
+        "Builds from a topic, starting on the day it was added on the clock given",
+        arguments: [
+            ("America/Chicago", "2026-12-15"),  // 10 p.m. on Dec 15
+            ("Asia/Tokyo", "2026-12-16"),  // 1 p.m. on Dec 16
+        ]
+    )
+    @MainActor
+    func buildsFromTopic(identifier: String, expectedFirstDay: String) throws {
+        let container = ModelContainer.preview(withSampleData: false)
+        let topic = Topic(
+            name: "Pizza", emoji: "🍕", sortOrder: 0,
+            createdAt: try Date("2026-12-16T04:00:00Z", strategy: .iso8601))
+        container.mainContext.insert(topic)
+        let utc = try #require(TimeZone(identifier: "UTC"))
+        for instant in ["2026-12-17T12:00:00Z", "2026-12-17T13:00:00Z", "2026-12-18T12:00:00Z"] {
+            let timestamp = try Date(instant, strategy: .iso8601)
+            let event = ThoughtEvent(timestamp: timestamp, timeZone: utc)
+            container.mainContext.insert(event)
+            topic.events.append(event)
+        }
+
+        let thoughts = TopicThoughts(topic, in: try #require(TimeZone(identifier: identifier)))
+
+        #expect(thoughts.firstDay == (try day(expectedFirstDay)))
+        #expect(thoughts.thoughts(on: try day("2026-12-17")...day("2026-12-17")) == 2)
+        #expect(thoughts.thoughts(on: try day("2026-12-17")...day("2026-12-18")) == 3)
     }
 
     /// The day an ISO 8601 date such as "2026-12-16" names.

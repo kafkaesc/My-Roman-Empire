@@ -30,6 +30,16 @@ nonisolated struct TopicThoughts {
         self.hourCountsByDay = hourCountsByDay
     }
 
+    /// `topic`'s thoughts. Its first day is the day it was added on the clock
+    /// in `timeZone`, since a topic doesn't save the UTC offset it was added
+    /// at.
+    @MainActor
+    init(_ topic: Topic, in timeZone: TimeZone = .current) {
+        self.init(
+            firstDay: LocalDay(topic.createdAt, in: timeZone),
+            records: topic.events.map { ThoughtRecord($0) })
+    }
+
     func thoughts(on days: ClosedRange<LocalDay>) -> Int {
         days.reduce(0) { total, day in total + (countsByDay[day] ?? 0) }
     }

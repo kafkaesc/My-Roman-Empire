@@ -15,6 +15,13 @@ struct TrendsPage: View {
     /// so once the topic is deleted it isn't found, and the filter is back on
     /// All. Not saved, so the page opens on All each launch.
     @State private var selectedTopicID: PersistentIdentifier?
+    /// Today on the phone's clock, for the cards. See `trackToday(_:)`.
+    @State private var today = LocalDay(.now, in: .current)
+
+    /// The topics and their thoughts, for the cards.
+    private var lineup: TopicLineup {
+        TopicLineup(topics: topics, picked: selectedTopic)
+    }
 
     private var selectedTopic: Topic? {
         topics.first { $0.persistentModelID == selectedTopicID }
@@ -45,6 +52,7 @@ struct TrendsPage: View {
         .overlay {
             if topics.isEmpty { emptyMessage }
         }
+        .trackToday($today)
     }
 
     private var cards: some View {
